@@ -3,6 +3,17 @@ import test from 'node:test';
 import { pickAngleAndSeed } from '../src/lib/angles';
 import { createSessionToken, verifyAdminPassword, verifySessionToken } from '../src/lib/auth';
 import { buildGoogleReviewUrl, isValidGooglePlaceOrUrl } from '../src/lib/google-review';
+import {
+  ensureDarkQrColor,
+  extractDominantBrandColorFromRgba,
+  isAlignmentModule,
+  isFinderModule,
+  isFormatInfoModule,
+  isModuleInsideLogoPad,
+  isSeparatorModule,
+  resolveLogoFetchUrl,
+  resolveQrTheme,
+} from '../src/lib/qr-poster';
 import { checkSuggestRateLimit } from '../src/lib/rate-limit';
 import { buildUserMessage, SYSTEM_INSTRUCTION, validateReviewText } from '../src/lib/review-postcheck';
 import { normalizeAccentColor, slugify } from '../src/lib/slug';
@@ -184,4 +195,48 @@ test('Google review URL helper supports both Place IDs and direct Google URLs', 
     ),
     'https://www.google.com/search?q=bizleap+#lrd=0x3bd4bfbb90fb63e7:0x91b4f34301c679d6,3,,,,'
   );
+});
+
+test('QR poster helpers enforce high-contrast QR colors, finder bounds, and safe logo URLs', () => {
+  assert.equal(ensureDarkQrColor('#facc15'), '#141413');
+  assert.equal(ensureDarkQrColor('#1e3a8a'), '#1e3a8a');
+
+  const brand = resolveQrTheme('brand', '#facc15');
+  assert.equal(brand.headerBg, '#facc15');
+  assert.equal(brand.headerText, '#141413');
+  assert.equal(brand.finderOuterColor, '#141413');
+
+  const dark = resolveQrTheme('dark', '#2563eb');
+  assert.equal(dark.canvasBg, '#141413');
+  assert.equal(dark.starFill, '#facc15');
+
+  assert.equal(isFinderModule(0, 0, 29), true);
+  assert.equal(isFinderModule(28, 0, 29), true);
+  assert.equal(isFinderModule(0, 28, 29), true);
+  assert.equal(isFinderModule(28, 28, 29), false);
+
+  assert.equal(isModuleInsideLogoPad(14, 14, 29), true);
+  assert.equal(isModuleInsideLogoPad(0, 0, 29), false);
+
+  assert.equal(
+    resolveLogoFetchUrl('https://example.com/logo.png'),
+    '/api/admin/logo-proxy?url=https%3A%2F%2Fexample.com%2Flogo.png'
+  );
+  assert.equal(resolveLogoFetchUrl('javascript:alert(1)'), null);
+  assert.equal(resolveLogoFetchUrl('/logo.png'), '/logo.png');
+
+  assert.equal(isSeparatorModule(7, 7, 29), true);
+  assert.equal(isSeparatorModule(0, 0, 29), false);
+  assert.equal(isAlignmentModule(22, 22, 29, 3), true);
+  assert.equal(isAlignmentModule(22, 22, 29, 1), false);
+  assert.equal(isFormatInfoModule(8, 2, 29), true);
+  assert.equal(isFormatInfoModule(12, 12, 29), false);
+
+  const rgba = new Uint8ClampedArray([
+    255, 255, 255, 255, // ignored white
+    220, 38, 38, 255,   // red brand pixel
+    220, 38, 38, 255,
+    10, 10, 10, 255,    // ignored black
+  ]);
+  assert.equal(extractDominantBrandColorFromRgba(rgba, 1), '#dc2626');
 });

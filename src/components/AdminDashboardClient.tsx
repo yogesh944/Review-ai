@@ -3,16 +3,16 @@
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import QRCode from 'qrcode';
 import {
-  Download,
   ExternalLink,
   LogOut,
   Pencil,
   Plus,
+  QrCode,
   Trash2,
   X,
 } from 'lucide-react';
+import QrStudioModal from '@/components/QrStudioModal';
 import { slugify } from '@/lib/slug';
 import type { ActivityEvent, EventType, StoreWithStats } from '@/lib/types';
 
@@ -54,74 +54,6 @@ function storeToForm(store: StoreWithStats): StoreFormState {
   };
 }
 
-async function downloadStoreQrPng(store: StoreWithStats): Promise<void> {
-  const configuredBase = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, '');
-  const baseUrl = configuredBase || window.location.origin;
-  const reviewUrl = `${baseUrl}/r/${store.slug}`;
-
-  const qrCanvas = document.createElement('canvas');
-  await QRCode.toCanvas(qrCanvas, reviewUrl, {
-    width: 600,
-    margin: 3,
-    errorCorrectionLevel: 'M',
-    color: {
-      dark: '#141413',
-      light: '#ffffff',
-    },
-  });
-
-  const width = 800;
-  const height = 980;
-  const poster = document.createElement('canvas');
-  poster.width = width;
-  poster.height = height;
-  const ctx = poster.getContext('2d');
-  if (!ctx) return;
-
-  // White card background
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, width, height);
-
-  // Top accent bar
-  ctx.fillStyle = store.accent_color || '#facc15';
-  ctx.fillRect(0, 0, width, 24);
-
-  // Store name
-  ctx.fillStyle = '#141413';
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 40px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText(store.name.slice(0, 32), width / 2, 108);
-
-  // Subtitle
-  ctx.fillStyle = '#57534e';
-  ctx.font = '500 26px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText('Scan to share your experience on Google', width / 2, 158);
-
-  // QR code centered
-  const qrSize = 600;
-  const qrX = (width - qrSize) / 2;
-  const qrY = 200;
-  ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
-
-  // URL caption
-  ctx.fillStyle = '#57534e';
-  ctx.font = '500 20px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillText(reviewUrl, width / 2, 875);
-
-  // Bottom footer
-  ctx.fillStyle = '#78716c';
-  ctx.font = '400 18px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText('Powered by ReviewHelper', width / 2, 925);
-
-  const dataUrl = poster.toDataURL('image/png');
-  const link = document.createElement('a');
-  link.href = dataUrl;
-  link.download = `${store.slug}-qr.png`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
-
 const EVENT_LABELS: Record<EventType, string> = {
   scan: 'QR Scan',
   suggest: 'Draft Generated',
@@ -160,6 +92,7 @@ export default function AdminDashboardClient({
   const [deletingStore, setDeletingStore] = useState<StoreWithStats | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [qrStudioStore, setQrStudioStore] = useState<StoreWithStats | null>(null);
 
   const totalScans = stores.reduce((sum, s) => sum + s.scans_30d, 0);
   const totalSuggestions = stores.reduce((sum, s) => sum + s.suggestions_30d, 0);
@@ -496,10 +429,10 @@ export default function AdminDashboardClient({
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
-                      onClick={() => void downloadStoreQrPng(store)}
+                      onClick={() => setQrStudioStore(store)}
                       className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#FACC15] border border-[#141413] px-2.5 py-2 text-xs font-semibold text-[#141413]"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <QrCode className="w-3.5 h-3.5" />
                       QR
                     </button>
                     <button
@@ -583,11 +516,11 @@ export default function AdminDashboardClient({
                           <div className="flex items-center justify-end gap-2">
                             <button
                               type="button"
-                              onClick={() => void downloadStoreQrPng(store)}
+                              onClick={() => setQrStudioStore(store)}
                               className="inline-flex items-center gap-1.5 rounded-lg bg-[#FACC15] hover:bg-[#FDE047] border border-[#141413] px-3 py-1.5 text-xs font-semibold text-[#141413] transition-colors"
                             >
-                              <Download className="w-3.5 h-3.5" />
-                              Download QR
+                              <QrCode className="w-3.5 h-3.5" />
+                              QR Studio
                             </button>
                             <button
                               type="button"
@@ -906,6 +839,13 @@ export default function AdminDashboardClient({
             </div>
           </div>
         </div>
+      )}
+      {/* QR Standee Studio Modal */}
+      {qrStudioStore && (
+        <QrStudioModal
+          store={qrStudioStore}
+          onClose={() => setQrStudioStore(null)}
+        />
       )}
     </div>
   );
