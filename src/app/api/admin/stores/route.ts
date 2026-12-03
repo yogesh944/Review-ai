@@ -1,9 +1,14 @@
 import { NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth';
 import { getAdminDashboardSnapshot, listStoresWithStats } from '@/lib/stores';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { storeFormSchema } from '@/lib/validation';
 
 export async function GET(request: Request) {
+  if (!(await verifyAdminRequest(request))) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const url = new URL(request.url);
     if (url.searchParams.get('includeEvents') === '1') {
@@ -20,6 +25,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!(await verifyAdminRequest(request))) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   let body: unknown;
   try {
     body = await request.json();

@@ -129,12 +129,20 @@ export default function AdminDashboardClient({
 
     source.onerror = () => {
       setLiveStatus('reconnecting');
+      void fetch('/api/admin/stores', { cache: 'no-store' })
+        .then((res) => {
+          if (res.status === 401) {
+            source.close();
+            router.push('/admin/login');
+          }
+        })
+        .catch(() => {});
     };
 
     return () => {
       source.close();
     };
-  }, []);
+  }, [router]);
 
   async function reloadStores() {
     const res = await fetch('/api/admin/stores?includeEvents=1', { cache: 'no-store' });

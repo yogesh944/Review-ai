@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import ReviewHelperClient from '@/components/ReviewHelperClient';
+import { checkScanRateLimit, getClientIp } from '@/lib/rate-limit';
 import { normalizeAccentColor } from '@/lib/slug';
 import { getStoreBySlug, logEvent } from '@/lib/stores';
 
@@ -35,7 +37,12 @@ export default async function CustomerReviewPage({
   }
 
   try {
-    await logEvent(store.id, 'scan', null);
+    const reqHeaders = await headers();
+    const clientIp = getClientIp(reqHeaders);
+    const scanRate = checkScanRateLimit(`${clientIp}:${store.id}`);
+    if (scanRate.allowed) {
+      await logEvent(store.id, 'scan', null);
+    }
   } catch (error) {
     console.error('Failed to log scan event:', error);
   }

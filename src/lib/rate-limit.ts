@@ -1,25 +1,5 @@
-const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_REQUESTS_PER_WINDOW = 10;
-
-// NOTE: In-memory Map for MVP rate limiting (10 req / IP / 10 min).
-// Swap this for Upstash Redis (@upstash/ratelimit + @upstash/redis) in multi-instance Vercel production.
-const ipHits = new Map<string, number[]>();
-
-let lastCleanupAt = 0;
-
-function cleanupStaleEntries(now: number): void {
-  if (now - lastCleanupAt < WINDOW_MS) return;
-  lastCleanupAt = now;
-  const cutoff = now - WINDOW_MS;
-  for (const [ip, timestamps] of ipHits.entries()) {
-    const valid = timestamps.filter((ts) => ts > cutoff);
-    if (valid.length === 0) {
-      ipHits.delete(ip);
-    } else {
-      ipHits.set(ip, valid);
-    }
-  }
-}
+// NOTE: In-memory sliding window rate limiters per process/serverless instance.
+// For strict multi-region enforcement at high scale on Vercel, back with Upstash Redis (@upstash/ratelimit).
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -27,38 +7,125 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-export function checkSuggestRateLimit(ip: string, now = Date.now()): RateLimitResult {
-  cleanupStaleEntries(now);
-  const cutoff = now - WINDOW_MS;
-  const existing = (ipHits.get(ip) ?? []).filter((ts) => ts > cutoff);
+class SlidingWindowLimiter {
+  private readonly hits = new Map<string, number[]>();
+  private lastCleanupAt = 0;
 
-  if (existing.length >= MAX_REQUESTS_PER_WINDOW) {
-    const oldest = existing[0];
-    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + WINDOW_MS - now) / 1000));
-    ipHits.set(ip, existing);
+  constructor(
+    private readonly maxRequests: number,
+    private readonly windowMs: number
+  ) {}
+
+  private cleanup(now: number): void {
+    if (now - this.lastCleanupAt < this.windowMs) return;
+    this.lastCleanupAt = now;
+    const cutoff = now - this.windowMs;
+    for (const [key, timestamps] of this.hits.entries()) {
+      const valid = timestamps.filter((ts) => ts > cutoff);
+      if (valid.length === 0) {
+        this.hits.delete(key);
+      } else {
+        this.hits.set(key, valid);
+      }
+    }
+  }
+
+  checkStatus(key: string, now = Date.now()): RateLimitResult {
+    this.cleanup(now);
+    const cutoff = now - this.windowMs;
+    const existing = (this.hits.get(key) ?? []).filter((ts) => ts > cutoff);
+
+    if (existing.length >= this.maxRequests) {
+      const oldest = existing[0];
+      const retryAfterSeconds = Math.max(1, Math.ceil((oldest + this.windowMs - now) / 1000));
+      this.hits.set(key, existing);
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds,
+      };
+    }
+
     return {
-      allowed: false,
-      remaining: 0,
-      retryAfterSeconds,
+      allowed: true,
+      remaining: this.maxRequests - existing.length,
+      retryAfterSeconds: 0,
     };
   }
 
-  existing.push(now);
-  ipHits.set(ip, existing);
-  return {
-    allowed: true,
-    remaining: MAX_REQUESTS_PER_WINDOW - existing.length,
-    retryAfterSeconds: 0,
-  };
+  consume(key: string, now = Date.now()): RateLimitResult {
+    const status = this.checkStatus(key, now);
+    if (!status.allowed) return status;
+
+    const cutoff = now - this.windowMs;
+    const existing = (this.hits.get(key) ?? []).filter((ts) => ts > cutoff);
+    existing.push(now);
+    this.hits.set(key, existing);
+    return {
+      allowed: true,
+      remaining: Math.max(0, this.maxRequests - existing.length),
+      retryAfterSeconds: 0,
+    };
+  }
+
+  reset(key: string): void {
+    this.hits.delete(key);
+  }
+}
+
+const TEN_MINUTES_MS = 10 * 60 * 1000;
+const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
+
+const suggestLimiter = new SlidingWindowLimiter(10, TEN_MINUTES_MS);
+const loginFailureLimiter = new SlidingWindowLimiter(5, FIFTEEN_MINUTES_MS);
+const eventLimiter = new SlidingWindowLimiter(30, TEN_MINUTES_MS);
+const scanLimiter = new SlidingWindowLimiter(40, TEN_MINUTES_MS);
+
+export function checkSuggestRateLimit(ip: string, now = Date.now()): RateLimitResult {
+  return suggestLimiter.consume(ip, now);
+}
+
+export function checkLoginRateLimit(ip: string, now = Date.now()): RateLimitResult {
+  return loginFailureLimiter.checkStatus(ip, now);
+}
+
+export function recordFailedLoginAttempt(ip: string, now = Date.now()): RateLimitResult {
+  return loginFailureLimiter.consume(ip, now);
+}
+
+export function clearLoginFailures(ip: string): void {
+  loginFailureLimiter.reset(ip);
+}
+
+export function checkEventRateLimit(ip: string, now = Date.now()): RateLimitResult {
+  return eventLimiter.consume(ip, now);
+}
+
+export function checkScanRateLimit(ip: string, now = Date.now()): RateLimitResult {
+  return scanLimiter.consume(ip, now);
 }
 
 export function getClientIp(headers: Headers): string {
-  const forwardedFor = headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    const first = forwardedFor.split(',')[0]?.trim();
-    if (first) return first;
-  }
+  // Prefer platform-set headers over spoofable leftmost X-Forwarded-For values.
+  const vercelIp = headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
+  if (vercelIp) return vercelIp;
+
+  const cfIp = headers.get('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+
   const realIp = headers.get('x-real-ip')?.trim();
   if (realIp) return realIp;
+
+  const forwardedFor = headers.get('x-forwarded-for');
+  if (forwardedFor) {
+    const parts = forwardedFor
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts[parts.length - 1];
+    }
+  }
+
   return 'unknown';
 }

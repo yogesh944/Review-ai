@@ -1,3 +1,5 @@
+import { NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth';
 import { getAdminDashboardSnapshot } from '@/lib/stores';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
@@ -5,6 +7,10 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
+  if (!(await verifyAdminRequest(request))) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const encoder = new TextEncoder();
   const supabase = getSupabaseAdmin();
 

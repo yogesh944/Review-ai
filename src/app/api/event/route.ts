@@ -1,8 +1,21 @@
 import { NextResponse } from 'next/server';
+import { checkEventRateLimit, getClientIp } from '@/lib/rate-limit';
 import { getStoreBySlug, logEvent } from '@/lib/stores';
 import { eventInputSchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
+  const clientIp = getClientIp(request.headers);
+  const rateLimit = checkEventRateLimit(clientIp);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please wait a moment.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(rateLimit.retryAfterSeconds) },
+      }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

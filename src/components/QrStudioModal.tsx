@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Download, RotateCcw, Upload, X } from 'lucide-react';
+import { detectImageMimeFromBytes } from '@/lib/image-sniffer';
 import {
   DEFAULT_QR_POSTER_OPTIONS,
   QR_THEMES,
@@ -104,21 +105,40 @@ export default function QrStudioModal({
     });
   }, [store.name, store.category, store.city, reviewUrl, options, logoImage]);
 
-  function handleLogoUpload(e: ChangeEvent<HTMLInputElement>) {
+  async function handleLogoUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCustomLogoDataUrl(reader.result);
-        setOptions((prev) => ({
-          ...prev,
-          logoMode: prev.logoMode === 'none' ? 'full-art' : prev.logoMode,
-        }));
-      }
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    if (!file) return;
+
+    if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+      setLogoSourceNote('Logo file must be under 5 MB.');
+      return;
+    }
+
+    try {
+      const headerSlice = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      const realMime = detectImageMimeFromBytes(headerSlice);
+      if (!realMime) {
+        setLogoSourceNote(
+          'Invalid image file. Upload a genuine PNG, JPEG, GIF, WebP, or ICO file.'
+        );
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setCustomLogoDataUrl(reader.result);
+          setOptions((prev) => ({
+            ...prev,
+            logoMode: prev.logoMode === 'none' ? 'full-art' : prev.logoMode,
+          }));
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      setLogoSourceNote('Could not read uploaded file.');
+    }
   }
 
   function handleDownloadPng() {

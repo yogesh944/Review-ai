@@ -1,51 +1,44 @@
+import dns from 'node:dns/promises';
 import { NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth';
+import { detectImageMimeFromBytes, isPrivateOrReservedIp } from '@/lib/image-sniffer';
+
+export const runtime = 'nodejs';
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
-const ALLOWED_MIME_PREFIXES = [
-  'image/png',
-  'image/jpeg',
-  'image/jpg',
-  'image/webp',
-  'image/gif',
-  'image/svg+xml',
-  'image/x-icon',
-  'image/vnd.microsoft.icon',
-];
 
 function isBlockedHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase();
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (
     host === 'localhost' ||
-    host === '127.0.0.1' ||
-    host === '0.0.0.0' ||
-    host === '::1' ||
-    host === '[::1]' ||
+    host.endsWith('.localhost') ||
     host.endsWith('.local') ||
     host.endsWith('.internal')
   ) {
     return true;
   }
 
-  // Block private IPv4 ranges (10.x, 172.16-31.x, 192.168.x, 169.254.x)
-  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if (
-      a === 10 ||
-      a === 127 ||
-      a === 0 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
-    ) {
-      return true;
-    }
-  }
+  return isPrivateOrReservedIp(host);
+}
 
-  return false;
+async function resolvesToSafePublicIp(hostname: string): Promise<boolean> {
+  const clean = hostname.replace(/^\[|\]$/g, '');
+  if (isPrivateOrReservedIp(clean)) return false;
+
+  try {
+    const records = await dns.lookup(clean, { all: true, verbatim: true });
+    if (!records || records.length === 0) return false;
+    return records.every((rec) => !isPrivateOrReservedIp(rec.address));
+  } catch {
+    return false;
+  }
 }
 
 export async function GET(request: Request) {
+  if (!(await verifyAdminRequest(request))) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const { searchParams } = new URL(request.url);
   const rawUrl = searchParams.get('url')?.trim() ?? '';
 
@@ -64,23 +57,27 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unsupported protocol.' }, { status: 400 });
   }
 
-  if (isBlockedHostname(target.hostname)) {
+  if (target.username || target.password) {
+    return NextResponse.json({ error: 'Invalid logo URL.' }, { status: 400 });
+  }
+
+  if (isBlockedHostname(target.hostname) || !(await resolvesToSafePublicIp(target.hostname))) {
     return NextResponse.json({ error: 'Blocked host.' }, { status: 400 });
   }
 
   try {
     const upstream = await fetch(target.toString(), {
       signal: AbortSignal.timeout(5000),
-      headers: { Accept: 'image/*' },
+      redirect: 'manual',
+      headers: { Accept: 'image/png,image/jpeg,image/webp,image/gif,image/x-icon' },
     });
+
+    if (upstream.status >= 300 && upstream.status < 400) {
+      return NextResponse.json({ error: 'Redirects are not allowed for logo URLs.' }, { status: 400 });
+    }
 
     if (!upstream.ok) {
       return NextResponse.json({ error: 'Could not load logo image.' }, { status: 502 });
-    }
-
-    const contentType = (upstream.headers.get('content-type') || '').toLowerCase().split(';')[0].trim();
-    if (!ALLOWED_MIME_PREFIXES.includes(contentType)) {
-      return NextResponse.json({ error: 'URL did not return a valid image.' }, { status: 415 });
     }
 
     const buffer = await upstream.arrayBuffer();
@@ -88,10 +85,21 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Logo image exceeds 2 MB limit.' }, { status: 413 });
     }
 
+    const bytes = new Uint8Array(buffer);
+    const detectedMime = detectImageMimeFromBytes(bytes);
+    if (!detectedMime) {
+      return NextResponse.json(
+        { error: 'URL did not return a valid raster image (PNG, JPEG, GIF, WebP, or ICO).' },
+        { status: 415 }
+      );
+    }
+
     return new Response(buffer, {
       headers: {
-        'Content-Type': contentType,
+        'Content-Type': detectedMime,
         'Cache-Control': 'private, max-age=300',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
       },
     });
   } catch {

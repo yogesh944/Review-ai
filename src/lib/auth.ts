@@ -2,8 +2,11 @@ export const ADMIN_COOKIE_NAME = 'rh_admin_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function getSigningSecret(): string | null {
-  const secret = process.env.ADMIN_COOKIE_SECRET || process.env.ADMIN_PASSWORD;
-  return secret && secret.length > 0 ? secret : null;
+  const dedicated = process.env.ADMIN_COOKIE_SECRET;
+  if (dedicated && dedicated.length > 0) return dedicated;
+  const fallback = process.env.ADMIN_PASSWORD;
+  // Domain-separate fallback secret so the raw admin password is never used directly as the HMAC key.
+  return fallback && fallback.length > 0 ? `rh-session-v1:${fallback}` : null;
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -103,6 +106,25 @@ export async function verifySessionToken(token: string | undefined | null): Prom
   const b = fromBase64Url(expectedSig);
   if (!a || !b) return false;
   return constantTimeEqual(a, b);
+}
+
+export function getCookieFromHeader(cookieHeader: string | null, name: string): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(';')) {
+    const trimmed = part.trim();
+    const eqIndex = trimmed.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = trimmed.slice(0, eqIndex).trim();
+    if (key === name) {
+      return decodeURIComponent(trimmed.slice(eqIndex + 1));
+    }
+  }
+  return null;
+}
+
+export async function verifyAdminRequest(request: Request): Promise<boolean> {
+  const token = getCookieFromHeader(request.headers.get('cookie'), ADMIN_COOKIE_NAME);
+  return verifySessionToken(token);
 }
 
 export const SESSION_MAX_AGE_SECONDS = Math.floor(SESSION_TTL_MS / 1000);

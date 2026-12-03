@@ -5,6 +5,12 @@ import {
   createSessionToken,
   verifyAdminPassword,
 } from '@/lib/auth';
+import {
+  checkLoginRateLimit,
+  clearLoginFailures,
+  getClientIp,
+  recordFailedLoginAttempt,
+} from '@/lib/rate-limit';
 import { adminLoginSchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -12,6 +18,18 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: 'Server is missing ADMIN_PASSWORD configuration.' },
       { status: 500 }
+    );
+  }
+
+  const clientIp = getClientIp(request.headers);
+  const limitStatus = checkLoginRateLimit(clientIp);
+  if (!limitStatus.allowed) {
+    return NextResponse.json(
+      { error: 'Too many failed login attempts. Please try again later.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limitStatus.retryAfterSeconds) },
+      }
     );
   }
 
@@ -29,8 +47,20 @@ export async function POST(request: Request) {
 
   const ok = await verifyAdminPassword(parsed.data.password);
   if (!ok) {
+    const afterFailure = recordFailedLoginAttempt(clientIp);
+    if (!afterFailure.allowed) {
+      return NextResponse.json(
+        { error: 'Too many failed login attempts. Please try again later.' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(afterFailure.retryAfterSeconds) },
+        }
+      );
+    }
     return NextResponse.json({ error: 'Invalid password.' }, { status: 401 });
   }
+
+  clearLoginFailures(clientIp);
 
   const token = await createSessionToken();
   const response = NextResponse.json({ ok: true });
