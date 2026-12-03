@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #141413;
-  --surface-yellow: #fefce8;
-  --accent-yellow: #facc15;
+  --bg: #FAFAFA;
+  --card: #FFFFFF;
+  --primary: #4A6FDC;
+  --primary-tint: #EEF2FF;
+  --star: #FBBF24;
+  --success: #2F855A;
+  --text: #1F2937;
+  --text-muted: #6B7280;
+  --border: #ECEEF2;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-sans);
 }
 
 ::selection {
-  background: #fef08a;
-  color: #141413;
+  background: var(--primary-tint);
+  color: var(--text);
 }

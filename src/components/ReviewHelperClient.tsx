@@ -165,12 +165,12 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
   const storeInitial = store.name.trim().charAt(0).toUpperCase() || 'R';
 
   return (
-    <div className="min-h-dvh w-full flex flex-col bg-white text-[#141413]">
+    <div className="min-h-dvh w-full flex flex-col bg-[#FAFAFA] text-[#1F2937]">
       {/* Full-width Header */}
-      <header className="w-full border-b border-stone-200 bg-white px-5 sm:px-8 lg:px-12 py-4 flex flex-wrap items-center justify-between gap-4">
+      <header className="w-full border-b border-[#ECEEF2] bg-[#FFFFFF] px-5 sm:px-8 lg:px-12 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           {store.logo_url && !logoFailed ? (
-            <div className="w-11 h-11 rounded-lg border border-stone-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden">
+            <div className="w-11 h-11 rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] p-1 shrink-0 flex items-center justify-center overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={store.logo_url}
@@ -181,7 +181,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
             </div>
           ) : (
             <div
-              className="w-11 h-11 rounded-lg bg-[#FACC15] border border-[#141413] text-[#141413] flex items-center justify-center text-lg font-bold shrink-0"
+              className="w-11 h-11 rounded-lg bg-[#EEF2FF] border border-[#4A6FDC]/25 text-[#4A6FDC] flex items-center justify-center text-lg font-bold shrink-0"
               aria-hidden="true"
             >
               {storeInitial}
@@ -189,10 +189,10 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
           )}
 
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[#141413] truncate">
+            <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[#1F2937] truncate">
               {store.name}
             </h1>
-            <p className="text-xs text-stone-500 truncate">
+            <p className="text-xs text-[#6B7280] truncate">
               {store.category}
               {store.city ? ` · ${store.city}` : ''}
             </p>
@@ -201,7 +201,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
 
         {/* Language Switcher */}
         <div
-          className="inline-flex items-center border border-stone-300 rounded-lg overflow-hidden bg-white"
+          className="inline-flex items-center border border-[#ECEEF2] rounded-lg overflow-hidden bg-[#FFFFFF]"
           role="group"
           aria-label="Language"
         >
@@ -213,11 +213,11 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                 type="button"
                 onClick={() => handleLanguageChange(lang.value)}
                 className={`px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  idx > 0 ? 'border-l border-stone-300' : ''
+                  idx > 0 ? 'border-l border-[#ECEEF2]' : ''
                 } ${
                   active
-                    ? 'bg-[#FACC15] text-[#141413]'
-                    : 'bg-white text-stone-600 hover:text-[#141413] hover:bg-stone-50'
+                    ? 'bg-[#4A6FDC] text-white'
+                    : 'bg-[#FFFFFF] text-[#6B7280] hover:text-[#1F2937] hover:bg-[#FAFAFA]'
                 }`}
               >
                 {lang.label}
@@ -230,12 +230,12 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
       {/* Main Full-Viewport Workspace */}
       <main className="flex-1 flex flex-col lg:grid lg:grid-cols-12">
         {/* Left: Rating Selection */}
-        <section className="lg:col-span-5 bg-[#FEFCE8] border-b lg:border-b-0 lg:border-r border-stone-200 px-5 sm:px-8 lg:px-12 py-8 sm:py-10 lg:py-14 flex flex-col justify-between">
+        <section className="lg:col-span-5 bg-[#EEF2FF] border-b lg:border-b-0 lg:border-r border-[#ECEEF2] px-5 sm:px-8 lg:px-12 py-8 sm:py-10 lg:py-14 flex flex-col justify-between">
           <div>
-            <p className="text-xs font-mono uppercase tracking-widest text-stone-600">
+            <p className="text-xs font-mono uppercase tracking-widest text-[#4A6FDC]">
               Step 1 · Rating
             </p>
-            <h2 className="mt-2.5 text-2xl sm:text-3xl font-semibold tracking-tight text-[#141413]">
+            <h2 className="mt-2.5 text-2xl sm:text-3xl font-semibold tracking-tight text-[#1F2937]">
               How was your experience?
             </h2>
 
@@ -255,17 +255,17 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                     aria-checked={isSelected}
                     aria-label={`${starValue} ${starValue === 1 ? 'star' : 'stars'}`}
                     onClick={() => handleSelectStar(starValue)}
-                    className={`min-h-[54px] sm:min-h-[60px] rounded-lg flex items-center justify-center transition-colors active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] ${
+                    className={`min-h-[54px] sm:min-h-[60px] rounded-lg flex items-center justify-center transition-colors active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6FDC] ${
                       isFilled
-                        ? 'bg-[#FACC15] border border-[#141413]'
-                        : 'bg-white border border-stone-300 hover:border-[#141413]'
+                        ? 'bg-[#FFFFFF] border-2 border-[#FBBF24]'
+                        : 'bg-[#FFFFFF] border border-[#ECEEF2] hover:border-[#4A6FDC]'
                     }`}
                   >
                     <Star
                       className={`w-7 h-7 ${
                         isFilled
-                          ? 'text-[#141413] fill-[#141413]'
-                          : 'text-stone-400 fill-transparent'
+                          ? 'text-[#FBBF24] fill-[#FBBF24]'
+                          : 'text-[#6B7280]/45 fill-transparent'
                       }`}
                     />
                   </button>
@@ -273,19 +273,19 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
               })}
             </div>
 
-            <p className="mt-3.5 text-sm font-medium text-[#141413] min-h-[20px]">
+            <p className="mt-3.5 text-sm font-medium text-[#1F2937] min-h-[20px]">
               {rating !== null ? (
                 <span>
                   {rating}/5 · {RATING_LABELS[rating]}
                 </span>
               ) : (
-                <span className="text-stone-600">Tap a star to get a quick draft.</span>
+                <span className="text-[#6B7280]">Tap a star to get a quick draft.</span>
               )}
             </p>
           </div>
 
-          <div className="hidden lg:block pt-8 mt-10 border-t border-stone-200/90 space-y-2 text-sm text-stone-600">
-            <p className="font-medium text-[#141413]">How it works</p>
+          <div className="hidden lg:block pt-8 mt-10 border-t border-[#4A6FDC]/15 space-y-2 text-sm text-[#6B7280]">
+            <p className="font-medium text-[#1F2937]">How it works</p>
             <p>1. Choose your rating and preferred language.</p>
             <p>2. Edit the draft so it matches your real visit.</p>
             <p>3. Copy and paste it directly on Google.</p>
@@ -293,47 +293,47 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
         </section>
 
         {/* Right: Review Draft & Posting */}
-        <section className="flex-1 lg:col-span-7 bg-white px-5 sm:px-8 lg:px-12 py-8 sm:py-10 lg:py-14 flex flex-col">
+        <section className="flex-1 lg:col-span-7 bg-[#FFFFFF] px-5 sm:px-8 lg:px-12 py-8 sm:py-10 lg:py-14 flex flex-col">
           {rating === null ? (
             <div className="flex-1 flex flex-col justify-center max-w-xl">
-              <p className="text-xs font-mono uppercase tracking-widest text-stone-400">
+              <p className="text-xs font-mono uppercase tracking-widest text-[#4A6FDC]">
                 Step 2 · Review Draft
               </p>
-              <p className="mt-2.5 text-lg sm:text-xl font-medium text-stone-700">
-                Select a star rating {''}
+              <p className="mt-2.5 text-lg sm:text-xl font-medium text-[#1F2937]">
+                Select a star rating{' '}
                 <span className="lg:hidden">above</span>
                 <span className="hidden lg:inline">on the left</span> to draft a short starting review for {store.name}.
               </p>
-              <p className="mt-2 text-sm text-stone-500">
+              <p className="mt-2 text-sm text-[#6B7280]">
                 You can edit every word before copying it to Google.
               </p>
             </div>
           ) : (
             <div className="flex-1 flex flex-col max-w-2xl w-full">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <p className="text-xs font-mono uppercase tracking-widest text-stone-500">
+                <p className="text-xs font-mono uppercase tracking-widest text-[#4A6FDC]">
                   Step 2 · Review Draft
                 </p>
-                <span className="text-xs text-stone-500">
+                <span className="text-xs text-[#6B7280]">
                   {LANGUAGES.find((l) => l.value === language)?.label}
                 </span>
               </div>
 
               {isLoading ? (
                 <div
-                  className="flex-1 min-h-[200px] lg:min-h-[260px] rounded-lg border border-stone-200 bg-[#FEFCE8] p-5 space-y-3 animate-pulse"
+                  className="flex-1 min-h-[200px] lg:min-h-[260px] rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] p-5 space-y-3 animate-pulse"
                   aria-busy="true"
                   aria-label="Drafting suggestion"
                 >
-                  <div className="h-4 bg-[#FEF08A] rounded w-11/12" />
-                  <div className="h-4 bg-[#FEF08A] rounded w-full" />
-                  <div className="h-4 bg-[#FEF08A] rounded w-4/5" />
-                  <div className="h-4 bg-[#FEF08A] rounded w-2/3" />
+                  <div className="h-4 bg-[#EEF2FF] rounded w-11/12" />
+                  <div className="h-4 bg-[#EEF2FF] rounded w-full" />
+                  <div className="h-4 bg-[#EEF2FF] rounded w-4/5" />
+                  <div className="h-4 bg-[#EEF2FF] rounded w-2/3" />
                 </div>
               ) : (
                 <>
                   {errorMsg && (
-                    <div className="mb-3 rounded-lg bg-[#FEF9C3] border border-[#141413] px-4 py-3 text-sm text-[#141413]">
+                    <div className="mb-3 rounded-lg bg-[#FBBF24]/15 border border-[#FBBF24] px-4 py-3 text-sm text-[#1F2937]">
                       {errorMsg}
                     </div>
                   )}
@@ -351,10 +351,10 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                       if (copyStatus !== 'idle') setCopyStatus('idle');
                     }}
                     placeholder="Write your experience here..."
-                    className="w-full flex-1 min-h-[190px] lg:min-h-[260px] rounded-lg border border-stone-300 bg-white px-4 py-3.5 text-base text-[#141413] leading-relaxed focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                    className="w-full flex-1 min-h-[190px] lg:min-h-[260px] rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-4 py-3.5 text-base text-[#1F2937] leading-relaxed focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                   />
 
-                  <p className="mt-2 text-xs text-stone-500">
+                  <p className="mt-2 text-xs text-[#6B7280]">
                     Edit this so it matches your real experience.
                   </p>
                 </>
@@ -366,7 +366,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                   type="button"
                   disabled={isLoading || review.trim().length === 0}
                   onClick={handleCopyAndOpenGoogle}
-                  className="flex-1 min-h-[52px] rounded-lg bg-[#FACC15] hover:bg-[#FDE047] border border-[#141413] px-5 py-3 text-base font-semibold text-[#141413] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 active:scale-[0.99]"
+                  className="flex-1 min-h-[52px] rounded-lg bg-[#4A6FDC] hover:bg-[#3B5EC9] px-5 py-3 text-base font-semibold text-white flex items-center justify-center gap-2 transition-colors disabled:opacity-50 active:scale-[0.99]"
                 >
                   {copyStatus === 'copied' ? (
                     <Check className="w-5 h-5" />
@@ -374,14 +374,14 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                     <Copy className="w-5 h-5" />
                   )}
                   <span>Copy &amp; open Google</span>
-                  <ExternalLink className="w-4 h-4" />
+                  <ExternalLink className="w-4 h-4 opacity-85" />
                 </button>
 
                 <button
                   type="button"
                   disabled={isLoading}
                   onClick={handleRegenerate}
-                  className="min-h-[52px] sm:w-44 rounded-lg border border-stone-300 bg-white hover:border-[#141413] px-4 py-3 text-sm font-semibold text-[#141413] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                  className="min-h-[52px] sm:w-44 rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] hover:border-[#4A6FDC] px-4 py-3 text-sm font-semibold text-[#1F2937] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                 >
                   <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
                   <span>Regenerate</span>
@@ -389,14 +389,14 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
               </div>
 
               {copyStatus === 'fallback' && (
-                <p className="mt-3 text-sm font-semibold text-[#141413] bg-[#FEF9C3] border border-[#EAB308] rounded-lg px-4 py-2.5">
+                <p className="mt-3 text-sm font-semibold text-[#1F2937] bg-[#FBBF24]/15 border border-[#FBBF24] rounded-lg px-4 py-2.5">
                   Press and hold the text above to copy it manually.
                 </p>
               )}
 
               {showPostHint && (
-                <div className="mt-4 rounded-lg bg-[#FEFCE8] border border-[#EAB308] px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-[#141413]">
+                <div className="mt-4 rounded-lg bg-[#2F855A]/10 border border-[#2F855A]/30 px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-[#2F855A]">
                     {copyStatus === 'copied'
                       ? 'Copied! Paste your review on Google and tap Post.'
                       : 'Paste your review on Google and tap Post.'}
@@ -405,7 +405,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                     href={googleReviewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold underline text-[#141413] hover:opacity-75"
+                    className="inline-flex items-center gap-1 text-xs font-semibold underline text-[#2F855A] hover:opacity-80"
                   >
                     Open Google review page
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -418,7 +418,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
       </main>
 
       {/* Footer */}
-      <footer className="w-full border-t border-stone-200 bg-white px-5 sm:px-8 lg:px-12 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+      <footer className="w-full border-t border-[#ECEEF2] bg-[#FFFFFF] px-5 sm:px-8 lg:px-12 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
         <span>{store.name}</span>
         <span>Suggestions are drafts. You post the review yourself.</span>
       </footer>

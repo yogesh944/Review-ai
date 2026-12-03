@@ -35,7 +35,7 @@ const EMPTY_FORM: StoreFormState = {
   city: '',
   google_place_id: '',
   logo_url: '',
-  accent_color: '#facc15',
+  accent_color: '#4a6fdc',
   keywords: '',
   monthly_quota: '500',
 };
@@ -48,7 +48,7 @@ function storeToForm(store: StoreWithStats): StoreFormState {
     city: store.city ?? '',
     google_place_id: store.google_place_id,
     logo_url: store.logo_url ?? '',
-    accent_color: store.accent_color || '#facc15',
+    accent_color: store.accent_color || '#4a6fdc',
     keywords: Array.isArray(store.keywords) ? store.keywords.join(', ') : '',
     monthly_quota: String(store.monthly_quota ?? 500),
   };
@@ -264,29 +264,29 @@ export default function AdminDashboardClient({
   }
 
   return (
-    <div className="min-h-dvh w-full flex flex-col bg-white text-[#141413]">
+    <div className="min-h-dvh w-full flex flex-col bg-[#FAFAFA] text-[#1F2937]">
       {/* Full-width Header */}
-      <header className="w-full border-b border-stone-200 bg-white px-5 sm:px-8 lg:px-12 py-4 flex flex-wrap items-center justify-between gap-4">
+      <header className="w-full border-b border-[#ECEEF2] bg-[#FFFFFF] px-5 sm:px-8 lg:px-12 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="w-4 h-4 bg-[#FACC15] border border-[#141413] inline-block shrink-0"
+            className="w-4 h-4 rounded-sm bg-[#4A6FDC] inline-block shrink-0"
             aria-label="ReviewHelper home"
           />
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-lg font-semibold tracking-tight text-[#141413]">
+              <h1 className="text-lg font-semibold tracking-tight text-[#1F2937]">
                 ReviewHelper Admin
               </h1>
               <span
-                className="inline-flex items-center gap-1.5 rounded border border-stone-300 bg-[#FEFCE8] px-2 py-0.5 text-[11px] font-mono text-[#141413]"
+                className="inline-flex items-center gap-1.5 rounded border border-[#ECEEF2] bg-[#FAFAFA] px-2 py-0.5 text-[11px] font-mono text-[#1F2937]"
                 title="Connected to Supabase Realtime"
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
                     liveStatus === 'reconnecting'
-                      ? 'bg-stone-400'
-                      : 'bg-[#EAB308] animate-pulse'
+                      ? 'bg-[#FBBF24]'
+                      : 'bg-[#2F855A] animate-pulse'
                   }`}
                 />
                 {liveStatus === 'realtime'
@@ -298,7 +298,7 @@ export default function AdminDashboardClient({
                       : 'Connecting'}
               </span>
             </div>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-[#6B7280]">
               {stores.length} {stores.length === 1 ? 'store' : 'stores'} · 30-day overview
             </p>
           </div>
@@ -308,7 +308,7 @@ export default function AdminDashboardClient({
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#FACC15] hover:bg-[#FDE047] border border-[#141413] px-4 py-2 text-sm font-semibold text-[#141413] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#4A6FDC] hover:bg-[#3B5EC9] px-4 py-2 text-sm font-semibold text-white transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Add store</span>
@@ -316,7 +316,7 @@ export default function AdminDashboardClient({
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white hover:border-[#141413] px-3.5 py-2 text-sm font-medium text-[#141413] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] hover:border-[#4A6FDC] px-3.5 py-2 text-sm font-medium text-[#1F2937] transition-colors"
           >
             <LogOut className="w-4 h-4" />
             <span>Log out</span>
@@ -325,34 +325,34 @@ export default function AdminDashboardClient({
       </header>
 
       {/* Full-width Summary Strip */}
-      <section className="w-full border-b border-stone-200 grid grid-cols-2 lg:grid-cols-4 gap-px bg-stone-200">
-        <div className="bg-[#FEFCE8] px-5 sm:px-8 lg:px-12 py-4">
-          <p className="text-xs font-mono uppercase tracking-wider text-stone-600">Stores</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#141413]">{stores.length}</p>
+      <section className="w-full border-b border-[#ECEEF2] grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#ECEEF2]">
+        <div className="bg-[#EEF2FF] px-5 sm:px-8 lg:px-12 py-4">
+          <p className="text-xs font-mono uppercase tracking-wider text-[#4A6FDC]">Stores</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1F2937]">{stores.length}</p>
         </div>
-        <div className="bg-[#FEFCE8] px-5 sm:px-8 lg:px-12 py-4">
-          <p className="text-xs font-mono uppercase tracking-wider text-stone-600">Scans (30d)</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#141413]">{totalScans}</p>
+        <div className="bg-[#EEF2FF] px-5 sm:px-8 lg:px-12 py-4">
+          <p className="text-xs font-mono uppercase tracking-wider text-[#4A6FDC]">Scans (30d)</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1F2937]">{totalScans}</p>
         </div>
-        <div className="bg-[#FEFCE8] px-5 sm:px-8 lg:px-12 py-4">
-          <p className="text-xs font-mono uppercase tracking-wider text-stone-600">Drafts (30d)</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#141413]">{totalSuggestions}</p>
+        <div className="bg-[#EEF2FF] px-5 sm:px-8 lg:px-12 py-4">
+          <p className="text-xs font-mono uppercase tracking-wider text-[#4A6FDC]">Drafts (30d)</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1F2937]">{totalSuggestions}</p>
         </div>
-        <div className="bg-[#FEFCE8] px-5 sm:px-8 lg:px-12 py-4">
-          <p className="text-xs font-mono uppercase tracking-wider text-stone-600">Copies (30d)</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#141413]">{totalCopies}</p>
+        <div className="bg-[#EEF2FF] px-5 sm:px-8 lg:px-12 py-4">
+          <p className="text-xs font-mono uppercase tracking-wider text-[#4A6FDC]">Copies (30d)</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1F2937]">{totalCopies}</p>
         </div>
       </section>
 
       {/* Main Content */}
       <main className="flex-1 w-full px-5 sm:px-8 lg:px-12 py-6 sm:py-8">
         {actionMessage && (
-          <div className="mb-5 flex items-center justify-between rounded-lg bg-[#FEF9C3] border border-[#141413] px-4 py-2.5 text-sm text-[#141413]">
+          <div className="mb-5 flex items-center justify-between rounded-lg bg-[#2F855A]/10 border border-[#2F855A]/30 px-4 py-2.5 text-sm text-[#2F855A]">
             <span>{actionMessage}</span>
             <button
               type="button"
               onClick={() => setActionMessage(null)}
-              className="text-[#141413] hover:opacity-70"
+              className="text-[#2F855A] hover:opacity-70"
               aria-label="Dismiss message"
             >
               <X className="w-4 h-4" />
@@ -361,15 +361,15 @@ export default function AdminDashboardClient({
         )}
 
         {stores.length === 0 ? (
-          <div className="rounded-lg border border-stone-300 bg-[#FEFCE8] p-10 sm:p-14 text-center">
-            <h2 className="text-lg font-semibold text-[#141413]">No stores yet</h2>
-            <p className="mt-1.5 text-sm text-stone-600 max-w-md mx-auto">
+          <div className="rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] p-10 sm:p-14 text-center">
+            <h2 className="text-lg font-semibold text-[#1F2937]">No stores yet</h2>
+            <p className="mt-1.5 text-sm text-[#6B7280] max-w-md mx-auto">
               Add your first store to generate a customer review link and downloadable QR poster.
             </p>
             <button
               type="button"
               onClick={openAddModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#FACC15] hover:bg-[#FDE047] border border-[#141413] px-4 py-2.5 text-sm font-semibold text-[#141413]"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#4A6FDC] hover:bg-[#3B5EC9] px-4 py-2.5 text-sm font-semibold text-white"
             >
               <Plus className="w-4 h-4" />
               <span>Add store</span>
@@ -378,13 +378,13 @@ export default function AdminDashboardClient({
         ) : (
           <>
             {/* Mobile stacked layout */}
-            <div className="md:hidden border border-stone-200 rounded-lg divide-y divide-stone-200 bg-white">
+            <div className="md:hidden border border-[#ECEEF2] rounded-lg divide-y divide-[#ECEEF2] bg-[#FFFFFF]">
               {stores.map((store) => (
                 <div key={store.id} className="p-4 space-y-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="font-semibold text-[#141413] truncate">{store.name}</div>
-                      <div className="text-xs text-stone-500">
+                      <div className="font-semibold text-[#1F2937] truncate">{store.name}</div>
+                      <div className="text-xs text-[#6B7280]">
                         {store.category}
                         {store.city ? ` · ${store.city}` : ''}
                       </div>
@@ -392,35 +392,35 @@ export default function AdminDashboardClient({
                     <Link
                       href={`/r/${store.slug}`}
                       target="_blank"
-                      className="inline-flex items-center gap-1 font-mono text-xs text-[#141413] bg-[#FEF9C3] border border-[#EAB308] rounded px-2 py-1 shrink-0"
+                      className="inline-flex items-center gap-1 font-mono text-xs text-[#4A6FDC] bg-[#EEF2FF] border border-[#4A6FDC]/20 rounded px-2 py-1 shrink-0"
                     >
                       /r/{store.slug}
                       <ExternalLink className="w-3 h-3" />
                     </Link>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2 rounded-lg bg-[#FEFCE8] border border-stone-200 p-2.5 text-center">
+                  <div className="grid grid-cols-4 gap-2 rounded-lg bg-[#FAFAFA] border border-[#ECEEF2] p-2.5 text-center">
                     <div>
-                      <div className="text-[10px] font-mono uppercase text-stone-500">Scans</div>
-                      <div className="text-sm font-semibold tabular-nums text-[#141413]">
+                      <div className="text-[10px] font-mono uppercase text-[#6B7280]">Scans</div>
+                      <div className="text-sm font-semibold tabular-nums text-[#1F2937]">
                         {store.scans_30d}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-mono uppercase text-stone-500">Drafts</div>
-                      <div className="text-sm font-semibold tabular-nums text-[#141413]">
+                      <div className="text-[10px] font-mono uppercase text-[#6B7280]">Drafts</div>
+                      <div className="text-sm font-semibold tabular-nums text-[#1F2937]">
                         {store.suggestions_30d}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-mono uppercase text-stone-500">Copies</div>
-                      <div className="text-sm font-semibold tabular-nums text-[#141413]">
+                      <div className="text-[10px] font-mono uppercase text-[#6B7280]">Copies</div>
+                      <div className="text-sm font-semibold tabular-nums text-[#1F2937]">
                         {store.copies_30d}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-mono uppercase text-stone-500">Quota</div>
-                      <div className="text-xs font-semibold tabular-nums text-stone-700 mt-0.5">
+                      <div className="text-[10px] font-mono uppercase text-[#6B7280]">Quota</div>
+                      <div className="text-xs font-semibold tabular-nums text-[#6B7280] mt-0.5">
                         {store.suggestions_this_month}/{store.monthly_quota}
                       </div>
                     </div>
@@ -430,7 +430,7 @@ export default function AdminDashboardClient({
                     <button
                       type="button"
                       onClick={() => setQrStudioStore(store)}
-                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#FACC15] border border-[#141413] px-2.5 py-2 text-xs font-semibold text-[#141413]"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#4A6FDC] px-2.5 py-2 text-xs font-semibold text-white"
                     >
                       <QrCode className="w-3.5 h-3.5" />
                       QR
@@ -438,7 +438,7 @@ export default function AdminDashboardClient({
                     <button
                       type="button"
                       onClick={() => openEditModal(store)}
-                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold text-[#141413]"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] px-2.5 py-2 text-xs font-semibold text-[#1F2937]"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       Edit
@@ -446,7 +446,7 @@ export default function AdminDashboardClient({
                     <button
                       type="button"
                       onClick={() => setDeletingStore(store)}
-                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-2 text-xs font-semibold text-red-700"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 bg-[#FFFFFF] px-2.5 py-2 text-xs font-semibold text-red-700"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Delete
@@ -457,11 +457,11 @@ export default function AdminDashboardClient({
             </div>
 
             {/* Desktop full-width table */}
-            <div className="hidden md:block rounded-lg border border-stone-200 bg-white overflow-hidden">
+            <div className="hidden md:block rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-stone-200 bg-[#FEFCE8] text-xs font-mono uppercase tracking-wider text-stone-600">
+                    <tr className="border-b border-[#ECEEF2] bg-[#FAFAFA] text-xs font-mono uppercase tracking-wider text-[#6B7280]">
                       <th className="py-3.5 px-5">Store</th>
                       <th className="py-3.5 px-4">Customer Link</th>
                       <th className="py-3.5 px-4 text-right">Scans (30d)</th>
@@ -471,19 +471,19 @@ export default function AdminDashboardClient({
                       <th className="py-3.5 px-5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-200 text-sm">
+                  <tbody className="divide-y divide-[#ECEEF2] text-sm">
                     {stores.map((store) => (
-                      <tr key={store.id} className="hover:bg-[#FEFCE8]/60 transition-colors">
+                      <tr key={store.id} className="hover:bg-[#EEF2FF]/45 transition-colors">
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-3">
                             <span
-                              className="w-2.5 h-7 rounded-sm border border-[#141413]/20 shrink-0"
-                              style={{ backgroundColor: store.accent_color || '#facc15' }}
+                              className="w-2.5 h-7 rounded-sm border border-[#ECEEF2] shrink-0"
+                              style={{ backgroundColor: store.accent_color || '#4a6fdc' }}
                               title={`Poster accent ${store.accent_color}`}
                             />
                             <div>
-                              <div className="font-semibold text-[#141413]">{store.name}</div>
-                              <div className="text-xs text-stone-500">
+                              <div className="font-semibold text-[#1F2937]">{store.name}</div>
+                              <div className="text-xs text-[#6B7280]">
                                 {store.category}
                                 {store.city ? ` · ${store.city}` : ''}
                               </div>
@@ -494,22 +494,22 @@ export default function AdminDashboardClient({
                           <Link
                             href={`/r/${store.slug}`}
                             target="_blank"
-                            className="inline-flex items-center gap-1 font-mono text-xs text-[#141413] underline decoration-[#EAB308] decoration-2 underline-offset-4 hover:opacity-75"
+                            className="inline-flex items-center gap-1 font-mono text-xs text-[#4A6FDC] hover:underline underline-offset-4"
                           >
                             /r/{store.slug}
                             <ExternalLink className="w-3 h-3" />
                           </Link>
                         </td>
-                        <td className="py-4 px-4 text-right font-semibold tabular-nums text-[#141413]">
+                        <td className="py-4 px-4 text-right font-semibold tabular-nums text-[#1F2937]">
                           {store.scans_30d}
                         </td>
-                        <td className="py-4 px-4 text-right font-semibold tabular-nums text-[#141413]">
+                        <td className="py-4 px-4 text-right font-semibold tabular-nums text-[#1F2937]">
                           {store.suggestions_30d}
                         </td>
-                        <td className="py-4 px-4 text-right font-semibold tabular-nums text-[#141413]">
+                        <td className="py-4 px-4 text-right font-semibold tabular-nums text-[#1F2937]">
                           {store.copies_30d}
                         </td>
-                        <td className="py-4 px-4 text-right text-xs tabular-nums text-stone-600">
+                        <td className="py-4 px-4 text-right text-xs tabular-nums text-[#6B7280]">
                           {store.suggestions_this_month} / {store.monthly_quota}
                         </td>
                         <td className="py-4 px-5">
@@ -517,7 +517,7 @@ export default function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => setQrStudioStore(store)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FACC15] hover:bg-[#FDE047] border border-[#141413] px-3 py-1.5 text-xs font-semibold text-[#141413] transition-colors"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4A6FDC] hover:bg-[#3B5EC9] px-3 py-1.5 text-xs font-semibold text-white transition-colors"
                             >
                               <QrCode className="w-3.5 h-3.5" />
                               QR Studio
@@ -525,7 +525,7 @@ export default function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => openEditModal(store)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white hover:border-[#141413] px-2.5 py-1.5 text-xs font-semibold text-[#141413] transition-colors"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] hover:border-[#4A6FDC] px-2.5 py-1.5 text-xs font-semibold text-[#1F2937] transition-colors"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                               Edit
@@ -533,7 +533,7 @@ export default function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => setDeletingStore(store)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-red-300 bg-white hover:bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 transition-colors"
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-[#FFFFFF] hover:bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Delete
@@ -553,45 +553,45 @@ export default function AdminDashboardClient({
         <section className="mt-8">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-sm font-semibold text-[#141413]">Live Activity</h2>
-              <p className="text-xs text-stone-500">
+              <h2 className="text-sm font-semibold text-[#1F2937]">Live Activity</h2>
+              <p className="text-xs text-[#6B7280]">
                 Latest scans, generated drafts, and Google review copies stored in Supabase.
               </p>
             </div>
-            <span className="text-xs font-mono text-stone-500">
+            <span className="text-xs font-mono text-[#6B7280]">
               Showing {events.length} recent
             </span>
           </div>
 
           {events.length === 0 ? (
-            <div className="rounded-lg border border-stone-200 bg-[#FEFCE8] px-5 py-6 text-sm text-stone-600">
+            <div className="rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] px-5 py-6 text-sm text-[#6B7280]">
               No customer events recorded yet. Open a store&apos;s <code className="font-mono text-xs">/r/&lt;slug&gt;</code> page to see live events appear here.
             </div>
           ) : (
-            <div className="rounded-lg border border-stone-200 bg-white divide-y divide-stone-200">
+            <div className="rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] divide-y divide-[#ECEEF2]">
               {events.map((ev) => (
                 <div
                   key={ev.id}
-                  className="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-sm hover:bg-[#FEFCE8]/60 transition-colors"
+                  className="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-sm hover:bg-[#EEF2FF]/35 transition-colors"
                 >
                   <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                     <span
                       className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold border ${
                         ev.type === 'copy'
-                          ? 'bg-[#FACC15] border-[#141413] text-[#141413]'
+                          ? 'bg-[#2F855A]/10 border-[#2F855A]/30 text-[#2F855A]'
                           : ev.type === 'suggest'
-                            ? 'bg-[#FEF9C3] border-[#EAB308] text-[#141413]'
-                            : 'bg-white border-stone-300 text-stone-700'
+                            ? 'bg-[#EEF2FF] border-[#4A6FDC]/25 text-[#4A6FDC]'
+                            : 'bg-[#FAFAFA] border-[#ECEEF2] text-[#6B7280]'
                       }`}
                     >
                       {EVENT_LABELS[ev.type]}
                     </span>
-                    <span className="font-medium text-[#141413] truncate">{ev.store_name}</span>
+                    <span className="font-medium text-[#1F2937] truncate">{ev.store_name}</span>
                     {ev.store_slug && (
-                      <span className="text-xs font-mono text-stone-500">/r/{ev.store_slug}</span>
+                      <span className="text-xs font-mono text-[#6B7280]">/r/{ev.store_slug}</span>
                     )}
                     {ev.rating !== null && (
-                      <span className="text-xs font-mono bg-[#FEFCE8] border border-stone-200 rounded px-1.5 py-0.5 text-[#141413]">
+                      <span className="text-xs font-mono bg-[#FBBF24]/15 border border-[#FBBF24]/40 rounded px-1.5 py-0.5 text-[#1F2937]">
                         {ev.rating}/5★
                       </span>
                     )}
@@ -599,7 +599,7 @@ export default function AdminDashboardClient({
                   <time
                     dateTime={ev.created_at}
                     suppressHydrationWarning
-                    className="text-xs font-mono text-stone-500 tabular-nums"
+                    className="text-xs font-mono text-[#6B7280] tabular-nums"
                   >
                     {formatEventTime(ev.created_at)}
                   </time>
@@ -613,20 +613,20 @@ export default function AdminDashboardClient({
       {/* Add / Edit Store Modal */}
       {modalMode && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/45 p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2937]/45 p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="store-modal-title"
         >
-          <div className="w-full max-w-lg rounded-lg bg-white border border-[#141413] p-6 sm:p-7 my-8">
-            <div className="flex items-center justify-between pb-4 border-b border-stone-200 mb-5">
-              <h2 id="store-modal-title" className="text-lg font-semibold text-[#141413]">
+          <div className="w-full max-w-lg rounded-lg bg-[#FFFFFF] border border-[#ECEEF2] p-6 sm:p-7 my-8">
+            <div className="flex items-center justify-between pb-4 border-b border-[#ECEEF2] mb-5">
+              <h2 id="store-modal-title" className="text-lg font-semibold text-[#1F2937]">
                 {modalMode === 'edit' ? 'Edit store' : 'Add store'}
               </h2>
               <button
                 type="button"
                 onClick={closeModal}
-                className="rounded-lg p-1.5 text-stone-500 hover:bg-[#FEFCE8] hover:text-[#141413]"
+                className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#EEF2FF] hover:text-[#1F2937]"
                 aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
@@ -636,7 +636,7 @@ export default function AdminDashboardClient({
             <form onSubmit={handleSubmitStore} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1">
                     Name *
                   </label>
                   <input
@@ -645,12 +645,12 @@ export default function AdminDashboardClient({
                     value={form.name}
                     onChange={(e) => handleNameChange(e.target.value)}
                     placeholder="Roast & Bean Cafe"
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-[#141413] focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                    className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-3 py-2 text-sm text-[#1F2937] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1">
                     Slug *
                   </label>
                   <input
@@ -659,14 +659,14 @@ export default function AdminDashboardClient({
                     value={form.slug}
                     onChange={(e) => handleSlugChange(e.target.value)}
                     placeholder="roast-and-bean-cafe"
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-mono text-[#141413] focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                    className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-3 py-2 text-sm font-mono text-[#1F2937] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                   />
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1">
                     Category *
                   </label>
                   <input
@@ -675,12 +675,12 @@ export default function AdminDashboardClient({
                     value={form.category}
                     onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
                     placeholder="Cafe, Salon, Dental Clinic..."
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-[#141413] focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                    className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-3 py-2 text-sm text-[#1F2937] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1">
                     City
                   </label>
                   <input
@@ -688,13 +688,13 @@ export default function AdminDashboardClient({
                     value={form.city}
                     onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
                     placeholder="Bengaluru"
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-[#141413] focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                    className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-3 py-2 text-sm text-[#1F2937] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#141413] mb-1">
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1">
                   Google Place ID or Review URL *
                 </label>
                 <input
@@ -703,16 +703,16 @@ export default function AdminDashboardClient({
                   value={form.google_place_id}
                   onChange={(e) => setForm((p) => ({ ...p, google_place_id: e.target.value }))}
                   placeholder="ChIJN1t_tDeuEmsRUsoyG83frY4 or https://g.page/r/.../review"
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-mono text-[#141413] focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                  className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-3 py-2 text-sm font-mono text-[#1F2937] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                 />
-                <p className="mt-1 text-[11px] text-stone-500">
+                <p className="mt-1 text-[11px] text-[#6B7280]">
                   Paste a Google Place ID (ChIJ...) or a direct Google review link (g.page/r/.../review or google.com/search?...#lrd=...).
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1">
                     Logo URL
                   </label>
                   <input
@@ -720,12 +720,12 @@ export default function AdminDashboardClient({
                     value={form.logo_url}
                     onChange={(e) => setForm((p) => ({ ...p, logo_url: e.target.value }))}
                     placeholder="https://example.com/logo.png"
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-[#141413] focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                    className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-3 py-2 text-sm text-[#1F2937] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1">
                     QR Poster Accent
                   </label>
                   <div className="flex items-center gap-2">
@@ -733,15 +733,15 @@ export default function AdminDashboardClient({
                       type="color"
                       value={form.accent_color}
                       onChange={(e) => setForm((p) => ({ ...p, accent_color: e.target.value }))}
-                      className="h-9 w-12 rounded-lg border border-stone-300 bg-white p-0.5 cursor-pointer"
+                      className="h-9 w-12 rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] p-0.5 cursor-pointer"
                       aria-label="Accent color picker"
                     />
                     <input
                       type="text"
                       value={form.accent_color}
                       onChange={(e) => setForm((p) => ({ ...p, accent_color: e.target.value }))}
-                      placeholder="#facc15"
-                      className="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm font-mono text-[#141413] focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                      placeholder="#4a6fdc"
+                      className="flex-1 rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-3 py-2 text-sm font-mono text-[#1F2937] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                     />
                   </div>
                 </div>
@@ -749,7 +749,7 @@ export default function AdminDashboardClient({
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1">
                     Keywords (comma separated)
                   </label>
                   <input
@@ -757,12 +757,12 @@ export default function AdminDashboardClient({
                     value={form.keywords}
                     onChange={(e) => setForm((p) => ({ ...p, keywords: e.target.value }))}
                     placeholder="specialty coffee, breakfast, Indiranagar"
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-[#141413] focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                    className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-3 py-2 text-sm text-[#1F2937] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#141413] mb-1">
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1">
                     Monthly Quota
                   </label>
                   <input
@@ -772,13 +772,13 @@ export default function AdminDashboardClient({
                     required
                     value={form.monthly_quota}
                     onChange={(e) => setForm((p) => ({ ...p, monthly_quota: e.target.value }))}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-[#141413] focus:outline-none focus:border-[#141413] focus:ring-2 focus:ring-[#FACC15]"
+                    className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFAFA] px-3 py-2 text-sm text-[#1F2937] focus:bg-[#FFFFFF] focus:outline-none focus:border-[#4A6FDC] focus:ring-2 focus:ring-[#EEF2FF]"
                   />
                 </div>
               </div>
 
               {formError && (
-                <div className="rounded-lg bg-red-50 border border-red-300 px-3.5 py-2.5 text-sm text-red-800">
+                <div className="rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700">
                   {formError}
                 </div>
               )}
@@ -787,14 +787,14 @@ export default function AdminDashboardClient({
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="rounded-lg border border-stone-300 bg-white hover:border-[#141413] px-4 py-2 text-sm font-semibold text-[#141413]"
+                  className="rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] hover:border-[#4A6FDC] px-4 py-2 text-sm font-semibold text-[#1F2937]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="rounded-lg bg-[#FACC15] hover:bg-[#FDE047] border border-[#141413] px-5 py-2 text-sm font-semibold text-[#141413] disabled:opacity-50"
+                  className="rounded-lg bg-[#4A6FDC] hover:bg-[#3B5EC9] px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 >
                   {isSaving
                     ? 'Saving...'
@@ -811,20 +811,20 @@ export default function AdminDashboardClient({
       {/* Delete Confirmation Modal */}
       {deletingStore && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2937]/45 p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm rounded-lg bg-white border border-[#141413] p-6">
-            <h2 className="text-lg font-semibold text-[#141413]">Delete store?</h2>
-            <p className="mt-2 text-sm text-stone-600">
+          <div className="w-full max-w-sm rounded-lg bg-[#FFFFFF] border border-[#ECEEF2] p-6">
+            <h2 className="text-lg font-semibold text-[#1F2937]">Delete store?</h2>
+            <p className="mt-2 text-sm text-[#6B7280]">
               This permanently removes <strong>{deletingStore.name}</strong> and its event history. Existing printed QR codes will stop working.
             </p>
             <div className="mt-5 flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeletingStore(null)}
-                className="rounded-lg border border-stone-300 bg-white hover:border-[#141413] px-4 py-2 text-sm font-semibold text-[#141413]"
+                className="rounded-lg border border-[#ECEEF2] bg-[#FFFFFF] hover:border-[#4A6FDC] px-4 py-2 text-sm font-semibold text-[#1F2937]"
               >
                 Cancel
               </button>
@@ -840,6 +840,7 @@ export default function AdminDashboardClient({
           </div>
         </div>
       )}
+
       {/* QR Standee Studio Modal */}
       {qrStudioStore && (
         <QrStudioModal

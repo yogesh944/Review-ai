@@ -210,6 +210,11 @@ test('QR poster helpers enforce high-contrast QR colors, finder bounds, and safe
   assert.equal(dark.canvasBg, '#141413');
   assert.equal(dark.starFill, '#facc15');
 
+  const indigo = resolveQrTheme('indigo', '#4a6fdc');
+  assert.equal(indigo.canvasBg, '#fafafa');
+  assert.equal(indigo.headerBg, '#4a6fdc');
+  assert.equal(indigo.starFill, '#fbbf24');
+
   assert.equal(isFinderModule(0, 0, 29), true);
   assert.equal(isFinderModule(28, 0, 29), true);
   assert.equal(isFinderModule(0, 28, 29), true);

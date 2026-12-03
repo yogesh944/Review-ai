@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { normalizeAccentColor } from './slug';
 
-export type QrThemeId = 'yellow' | 'brand' | 'dark' | 'minimal';
+export type QrThemeId = 'indigo' | 'minimal' | 'brand' | 'dark' | 'yellow';
 export type QrDotStyle = 'rounded' | 'dots' | 'square';
 export type QrLogoMode = 'full-art' | 'center-badge' | 'none';
 export type QrEyeStyle = 'circle' | 'rounded' | 'square';
@@ -43,18 +43,19 @@ export interface QrThemePalette {
 }
 
 export const QR_THEMES: Array<{ id: QrThemeId; label: string; description: string }> = [
-  { id: 'yellow', label: 'Yellow & White', description: 'Sunlit yellow header & cream standee' },
+  { id: 'indigo', label: 'Indigo & White', description: 'Crisp indigo header & light neutral frame' },
+  { id: 'minimal', label: 'Minimal White', description: 'Pure white border with gold stars' },
   { id: 'brand', label: 'Brand Color', description: 'Matches logo or custom store color' },
-  { id: 'dark', label: 'Dark & Yellow', description: 'Matte charcoal frame with yellow stars' },
-  { id: 'minimal', label: 'Minimal White', description: 'Clean white border with yellow stars' },
+  { id: 'dark', label: 'Dark & Gold', description: 'Matte charcoal frame with bright stars' },
+  { id: 'yellow', label: 'Yellow & White', description: 'Warm yellow header & cream standee' },
 ];
 
 export const DEFAULT_QR_POSTER_OPTIONS: QrPosterOptions = {
-  theme: 'yellow',
+  theme: 'indigo',
   logoMode: 'full-art',
   dotStyle: 'dots',
   eyeStyle: 'circle',
-  accentColor: '#facc15',
+  accentColor: '#4a6fdc',
   autoColorFromLogo: true,
   highContrastDots: false,
   showStars: true,
@@ -167,31 +168,30 @@ export function resolveQrTheme(themeId: QrThemeId, rawAccent: string): QrThemePa
       return {
         id: 'minimal',
         label: 'Minimal White',
-        description: 'Clean white border with yellow stars',
+        description: 'Pure white border with gold stars',
         canvasBg: '#ffffff',
-        outerBorder: '#e7e5e4',
+        outerBorder: '#eceef2',
         headerBg: '#ffffff',
-        headerText: '#141413',
-        headerSubtext: '#57534e',
+        headerText: '#1f2937',
+        headerSubtext: '#6b7280',
         qrBoxBg: '#ffffff',
-        qrBoxBorder: '#d6d3d1',
-        moduleColor: '#141413',
-        finderOuterColor: '#141413',
-        finderInnerColor: '#141413',
-        logoRingColor: '#141413',
-        logoBadgeBg: '#facc15',
-        logoBadgeText: '#141413',
-        starFill: '#facc15',
-        starStroke: '#141413',
-        footerText: '#141413',
-        footerMuted: '#78716c',
+        qrBoxBorder: '#eceef2',
+        moduleColor: '#1f2937',
+        finderOuterColor: '#1f2937',
+        finderInnerColor: '#4a6fdc',
+        logoRingColor: '#4a6fdc',
+        logoBadgeBg: '#eef2ff',
+        logoBadgeText: '#4a6fdc',
+        starFill: '#fbbf24',
+        starStroke: '#1f2937',
+        footerText: '#1f2937',
+        footerMuted: '#6b7280',
       };
     case 'yellow':
-    default:
       return {
         id: 'yellow',
         label: 'Yellow & White',
-        description: 'Sunlit yellow header & cream standee',
+        description: 'Warm yellow header & cream standee',
         canvasBg: '#fefce8',
         outerBorder: '#141413',
         headerBg: '#facc15',
@@ -205,10 +205,34 @@ export function resolveQrTheme(themeId: QrThemeId, rawAccent: string): QrThemePa
         logoRingColor: '#141413',
         logoBadgeBg: '#facc15',
         logoBadgeText: '#141413',
-        starFill: '#facc15',
+        starFill: '#fbbf24',
         starStroke: '#141413',
         footerText: '#141413',
         footerMuted: '#57534e',
+      };
+    case 'indigo':
+    default:
+      return {
+        id: 'indigo',
+        label: 'Indigo & White',
+        description: 'Crisp indigo header & light neutral frame',
+        canvasBg: '#fafafa',
+        outerBorder: '#eceef2',
+        headerBg: '#4a6fdc',
+        headerText: '#ffffff',
+        headerSubtext: '#eef2ff',
+        qrBoxBg: '#ffffff',
+        qrBoxBorder: '#eceef2',
+        moduleColor: '#1f2937',
+        finderOuterColor: '#1f2937',
+        finderInnerColor: '#4a6fdc',
+        logoRingColor: '#4a6fdc',
+        logoBadgeBg: '#eef2ff',
+        logoBadgeText: '#4a6fdc',
+        starFill: '#fbbf24',
+        starStroke: '#1f2937',
+        footerText: '#1f2937',
+        footerMuted: '#6b7280',
       };
   }
 }
@@ -604,7 +628,11 @@ export function renderQrPosterToCanvas({
       }
     } else {
       const fallbackAccent =
-        options.theme === 'brand' ? options.accentColor : '#facc15';
+        options.theme === 'yellow'
+          ? '#facc15'
+          : options.theme === 'brand'
+            ? options.accentColor
+            : '#4a6fdc';
       artCanvas = buildAutoBrandEmblemCanvas(qrInnerSize, storeName, fallbackAccent);
       const artCtx = artCanvas.getContext('2d');
       if (artCtx) {
@@ -631,10 +659,10 @@ export function renderQrPosterToCanvas({
   ctx.fillRect(0, 0, width, headerHeight);
 
   if (palette.id === 'minimal') {
-    ctx.fillStyle = '#e7e5e4';
+    ctx.fillStyle = '#eceef2';
     ctx.fillRect(0, headerHeight - 2, width, 2);
   } else if (palette.id === 'dark') {
-    ctx.fillStyle = '#facc15';
+    ctx.fillStyle = '#fbbf24';
     ctx.fillRect(0, 0, width, 14);
   } else {
     ctx.fillStyle = palette.outerBorder;
@@ -643,7 +671,7 @@ export function renderQrPosterToCanvas({
 
   // Outer Frame Border
   ctx.strokeStyle = palette.outerBorder;
-  ctx.lineWidth = palette.id === 'minimal' ? 4 : 6;
+  ctx.lineWidth = palette.id === 'minimal' || palette.id === 'indigo' ? 4 : 6;
   ctx.strokeRect(3, 3, width - 6, height - 6);
 
   // Store Name + Subtitle
