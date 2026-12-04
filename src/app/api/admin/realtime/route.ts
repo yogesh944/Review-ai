@@ -1,16 +1,15 @@
-import { NextResponse } from 'next/server';
-import { verifyAdminRequest } from '@/lib/auth';
-import { getAdminDashboardSnapshot } from '@/lib/stores';
+import { requireAuthenticatedBrand } from '@/lib/auth';
+import { getAdminDashboardSnapshotForOwner } from '@/lib/stores';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
-  if (!(await verifyAdminRequest(request))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAuthenticatedBrand(request);
+  if (!auth.ok) return auth.response;
 
+  const ownerId = auth.context.user.id;
   const encoder = new TextEncoder();
   const supabase = getSupabaseAdmin();
 
@@ -22,11 +21,12 @@ export async function GET(request: Request) {
       let inFlight = false;
       let pending = false;
       let lastSerialized = '';
+      let ownedStoreIds = new Set<string>();
       let debounceTimer: ReturnType<typeof setTimeout> | null = null;
       let syncInterval: ReturnType<typeof setInterval> | null = null;
       let pingInterval: ReturnType<typeof setInterval> | null = null;
 
-      const channelName = `admin-realtime-${crypto.randomUUID()}`;
+      const channelName = `admin-realtime-${ownerId}-${crypto.randomUUID()}`;
       const channel = supabase.channel(channelName);
 
       function sendEvent(event: string, data: unknown) {
@@ -49,7 +49,8 @@ export async function GET(request: Request) {
 
         inFlight = true;
         try {
-          const snapshot = await getAdminDashboardSnapshot();
+          const snapshot = await getAdminDashboardSnapshotForOwner(ownerId);
+          ownedStoreIds = new Set(snapshot.stores.map((s) => s.id));
           const serialized = JSON.stringify(snapshot);
           if (force || serialized !== lastSerialized) {
             lastSerialized = serialized;
@@ -91,17 +92,26 @@ export async function GET(request: Request) {
 
       request.signal.addEventListener('abort', cleanup);
 
-      // Subscribe to Supabase Realtime Postgres changes on stores & events
+      // Strictly scope Supabase Realtime notifications to this brand owner's stores and events
       channel
         .on(
           'postgres_changes',
-          { event: '*', schema: 'public', table: 'stores' },
+          { event: '*', schema: 'public', table: 'stores', filter: `owner_id=eq.${ownerId}` },
           scheduleSnapshot
         )
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'events' },
-          scheduleSnapshot
+          (payload) => {
+            const nextStoreId = (payload.new as { store_id?: string } | null)?.store_id;
+            const prevStoreId = (payload.old as { store_id?: string } | null)?.store_id;
+            if (
+              (nextStoreId && ownedStoreIds.has(nextStoreId)) ||
+              (prevStoreId && ownedStoreIds.has(prevStoreId))
+            ) {
+              scheduleSnapshot();
+            }
+          }
         )
         .subscribe((status) => {
           if (closed) return;
@@ -111,7 +121,6 @@ export async function GET(request: Request) {
           });
         });
 
-      // Push initial snapshot immediately, then reconcile periodically
       void pushSnapshot(true);
 
       syncInterval = setInterval(() => {

@@ -1,9 +1,15 @@
 import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
-  title: 'ReviewHelper',
-  description: 'Simple QR-powered review drafting assistant for local businesses.',
+  title: 'ReviewBiz',
+  description: 'Simple QR-powered review drafting assistant and WhatsApp care platform for brands.',
 };
 
 export default function RootLayout({
@@ -13,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased bg-[#FAFAFA] text-[#1F2937] min-h-dvh">
+      <body className={`${plusJakartaSans.className} antialiased bg-[#FFFEF7] text-[#0F172A] min-h-dvh`}>
         {children}
       </body>
     </html>

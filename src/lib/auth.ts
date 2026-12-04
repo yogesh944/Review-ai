@@ -1,130 +1,255 @@
-export const ADMIN_COOKIE_NAME = 'rh_admin_session';
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+import type { User } from '@supabase/supabase-js';
+import { NextResponse } from 'next/server';
+import {
+  canAccessSuperAdmin,
+  isConfiguredSuperAdminEmail,
+  isSameOriginRequest,
+  isUserEmailVerified,
+  parseSuperAdminEmails,
+  resolveSafeOrigin,
+  sanitizeRedirectPath,
+} from './auth-utils';
+import {
+  createSupabaseServerClient,
+  getSupabaseAdmin,
+  isSupabaseAuthConfigured,
+} from './supabase';
+import type { AuthProvider, BrandProfile, UserRole } from './types';
 
-function getSigningSecret(): string | null {
-  const dedicated = process.env.ADMIN_COOKIE_SECRET;
-  if (dedicated && dedicated.length > 0) return dedicated;
-  const fallback = process.env.ADMIN_PASSWORD;
-  // Domain-separate fallback secret so the raw admin password is never used directly as the HMAC key.
-  return fallback && fallback.length > 0 ? `rh-session-v1:${fallback}` : null;
+export {
+  canAccessSuperAdmin,
+  isConfiguredSuperAdminEmail,
+  isSameOriginRequest,
+  isUserEmailVerified,
+  parseSuperAdminEmails,
+  resolveSafeOrigin,
+  sanitizeRedirectPath,
+};
+
+function cleanMetaString(value: unknown, maxLen: number): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, maxLen);
 }
 
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
+/**
+ * Synchronizes a verified Supabase Auth user with public.profiles without ever
+ * trusting client-supplied role values.
+ */
+export async function ensureProfileForUser(user: User): Promise<BrandProfile> {
+  const supabase = getSupabaseAdmin();
+  const email = (user.email ?? '').trim().toLowerCase();
+  const provider: AuthProvider = user.app_metadata?.provider === 'google' ? 'google' : 'email';
+  const emailVerified = isUserEmailVerified(user);
+  const superAdminAllowed = emailVerified && isConfiguredSuperAdminEmail(email);
+  const nowIso = new Date().toISOString();
+
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const metaFullName =
+    cleanMetaString(meta.full_name, 100) ?? cleanMetaString(meta.name, 100);
+  const metaAvatarUrl =
+    cleanMetaString(meta.avatar_url, 500) ?? cleanMetaString(meta.picture, 500);
+  const metaBrandName = cleanMetaString(meta.brand_name, 120);
+  const metaBrandCategory = cleanMetaString(meta.brand_category, 80);
+  const metaCity = cleanMetaString(meta.city, 80);
+  const metaCountry = cleanMetaString(meta.country, 80);
+
+  const { data: existing, error: fetchError } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (fetchError) {
+    throw new Error(`Failed to load user profile: ${fetchError.message}`);
   }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+  const desiredRole: UserRole = superAdminAllowed ? 'superadmin' : 'brand';
+
+  if (!existing) {
+    const onboardingDone = Boolean(metaBrandName && metaBrandCategory && metaCity);
+    const insertPayload = {
+      id: user.id,
+      email,
+      full_name: metaFullName,
+      avatar_url: metaAvatarUrl,
+      auth_provider: provider,
+      brand_name: metaBrandName,
+      brand_category: metaBrandCategory,
+      city: metaCity,
+      country: metaCountry,
+      role: desiredRole,
+      onboarding_completed: onboardingDone,
+      last_seen_at: nowIso,
+    };
+
+    const { data: created, error: insertError } = await supabase
+      .from('profiles')
+      .upsert(insertPayload, { onConflict: 'id' })
+      .select('*')
+      .single();
+
+    if (insertError) {
+      throw new Error(`Failed to create user profile: ${insertError.message}`);
+    }
+
+    return created as BrandProfile;
+  }
+
+  const current = existing as BrandProfile;
+  const nextBrandName = current.brand_name ?? metaBrandName;
+  const nextBrandCategory = current.brand_category ?? metaBrandCategory;
+  const nextCity = current.city ?? metaCity;
+  const nextCountry = current.country ?? metaCountry;
+  const nextOnboardingDone =
+    current.onboarding_completed || Boolean(nextBrandName && nextBrandCategory && nextCity);
+
+  const { data: updated, error: updateError } = await supabase
+    .from('profiles')
+    .update({
+      email,
+      full_name: current.full_name ?? metaFullName,
+      avatar_url: current.avatar_url ?? metaAvatarUrl,
+      auth_provider: provider,
+      brand_name: nextBrandName,
+      brand_category: nextBrandCategory,
+      city: nextCity,
+      country: nextCountry,
+      role: desiredRole,
+      onboarding_completed: nextOnboardingDone,
+      last_seen_at: nowIso,
+    })
+    .eq('id', user.id)
+    .select('*')
+    .single();
+
+  if (updateError) {
+    throw new Error(`Failed to sync user profile: ${updateError.message}`);
+  }
+
+  return updated as BrandProfile;
 }
 
-function fromBase64Url(value: string): Uint8Array | null {
-  try {
-    const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((value.length + 3) % 4);
-    const binary = atob(padded);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
-  } catch {
+export interface AuthenticatedSessionContext {
+  user: User;
+  profile: BrandProfile;
+  emailVerified: boolean;
+  isSuperAdmin: boolean;
+}
+
+/**
+ * Loads the currently authenticated brand/superadmin session inside Server Components.
+ * Always calls supabase.auth.getUser() so the JWT is cryptographically verified server-side.
+ */
+export async function getAuthenticatedSessionContext(): Promise<AuthenticatedSessionContext | null> {
+  if (!isSupabaseAuthConfigured()) {
     return null;
   }
-}
 
-function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a[i] ^ b[i];
-  }
-  return diff === 0;
-}
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
 
-async function importHmacKey(secret: string): Promise<CryptoKey> {
-  const enc = new TextEncoder();
-  return crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify']
-  );
-}
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
 
-async function signPayload(payload: string, secret: string): Promise<string> {
-  const key = await importHmacKey(secret);
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  return toBase64Url(new Uint8Array(sig));
-}
-
-export async function verifyAdminPassword(candidate: string): Promise<boolean> {
-  const expected = process.env.ADMIN_PASSWORD;
-  if (!expected || expected.length === 0) return false;
-
-  const enc = new TextEncoder();
-  const [hashA, hashB] = await Promise.all([
-    crypto.subtle.digest('SHA-256', enc.encode(candidate)),
-    crypto.subtle.digest('SHA-256', enc.encode(expected)),
-  ]);
-
-  return constantTimeEqual(new Uint8Array(hashA), new Uint8Array(hashB));
-}
-
-export async function createSessionToken(): Promise<string> {
-  const secret = getSigningSecret();
-  if (!secret) {
-    throw new Error('ADMIN_PASSWORD is not configured.');
-  }
-  const expiresAt = Date.now() + SESSION_TTL_MS;
-  const nonceBytes = new Uint8Array(12);
-  crypto.getRandomValues(nonceBytes);
-  const nonce = toBase64Url(nonceBytes);
-  const payload = `v1.${expiresAt}.${nonce}`;
-  const sig = await signPayload(payload, secret);
-  return `${payload}.${sig}`;
-}
-
-export async function verifySessionToken(token: string | undefined | null): Promise<boolean> {
-  if (!token) return false;
-  const secret = getSigningSecret();
-  if (!secret) return false;
-
-  const parts = token.split('.');
-  if (parts.length !== 4) return false;
-  const [version, expiresStr, nonce, providedSig] = parts;
-  if (version !== 'v1' || !expiresStr || !nonce || !providedSig) return false;
-
-  const expiresAt = Number(expiresStr);
-  if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) {
-    return false;
+  if (error || !user || !user.email) {
+    return null;
   }
 
-  const payload = `${version}.${expiresStr}.${nonce}`;
-  const expectedSig = await signPayload(payload, secret);
+  const profile = await ensureProfileForUser(user);
+  const emailVerified = isUserEmailVerified(user);
+  const superAdmin = canAccessSuperAdmin(profile, emailVerified);
 
-  const a = fromBase64Url(providedSig);
-  const b = fromBase64Url(expectedSig);
-  if (!a || !b) return false;
-  return constantTimeEqual(a, b);
+  return {
+    user,
+    profile,
+    emailVerified,
+    isSuperAdmin: superAdmin,
+  };
 }
 
-export function getCookieFromHeader(cookieHeader: string | null, name: string): string | null {
-  if (!cookieHeader) return null;
-  for (const part of cookieHeader.split(';')) {
-    const trimmed = part.trim();
-    const eqIndex = trimmed.indexOf('=');
-    if (eqIndex <= 0) continue;
-    const key = trimmed.slice(0, eqIndex).trim();
-    if (key === name) {
-      return decodeURIComponent(trimmed.slice(eqIndex + 1));
-    }
+export type AuthGuardResult =
+  | { ok: true; context: AuthenticatedSessionContext }
+  | { ok: false; response: NextResponse };
+
+export async function requireAuthenticatedBrand(request: Request): Promise<AuthGuardResult> {
+  if (!isSameOriginRequest(request)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Forbidden: cross-origin request blocked.' },
+        { status: 403 }
+      ),
+    };
   }
-  return null;
+
+  if (!isSupabaseAuthConfigured()) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Authentication is not configured on the server.' },
+        { status: 503 }
+      ),
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Authentication is not configured.' }, { status: 503 }),
+    };
+  }
+
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user || !user.email) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+    };
+  }
+
+  try {
+    const profile = await ensureProfileForUser(user);
+    const emailVerified = isUserEmailVerified(user);
+    return {
+      ok: true,
+      context: {
+        user,
+        profile,
+        emailVerified,
+        isSuperAdmin: canAccessSuperAdmin(profile, emailVerified),
+      },
+    };
+  } catch (err) {
+    console.error('Failed to resolve authenticated brand profile:', err);
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Failed to verify user profile.' }, { status: 500 }),
+    };
+  }
 }
 
-export async function verifyAdminRequest(request: Request): Promise<boolean> {
-  const token = getCookieFromHeader(request.headers.get('cookie'), ADMIN_COOKIE_NAME);
-  return verifySessionToken(token);
-}
+export async function requireSuperAdmin(request: Request): Promise<AuthGuardResult> {
+  const auth = await requireAuthenticatedBrand(request);
+  if (!auth.ok) return auth;
 
-export const SESSION_MAX_AGE_SECONDS = Math.floor(SESSION_TTL_MS / 1000);
+  if (!auth.context.isSuperAdmin) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Forbidden: platform admin access required.' },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return auth;
+}

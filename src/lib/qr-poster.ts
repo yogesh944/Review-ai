@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { normalizeAccentColor } from './slug';
 
-export type QrThemeId = 'indigo' | 'minimal' | 'brand' | 'dark' | 'yellow';
+export type QrThemeId = 'sunburst' | 'indigo' | 'minimal' | 'brand' | 'dark' | 'yellow';
 export type QrDotStyle = 'rounded' | 'dots' | 'square';
 export type QrLogoMode = 'full-art' | 'center-badge' | 'none';
 export type QrEyeStyle = 'circle' | 'rounded' | 'square';
@@ -43,19 +43,20 @@ export interface QrThemePalette {
 }
 
 export const QR_THEMES: Array<{ id: QrThemeId; label: string; description: string }> = [
-  { id: 'indigo', label: 'Indigo & White', description: 'Crisp indigo header & light neutral frame' },
+  { id: 'sunburst', label: 'Sunburst & Ink', description: 'Vibrant #EDD600 header & warm cream frame' },
   { id: 'minimal', label: 'Minimal White', description: 'Pure white border with gold stars' },
   { id: 'brand', label: 'Brand Color', description: 'Matches logo or custom store color' },
-  { id: 'dark', label: 'Dark & Gold', description: 'Matte charcoal frame with bright stars' },
-  { id: 'yellow', label: 'Yellow & White', description: 'Warm yellow header & cream standee' },
+  { id: 'dark', label: 'Dark & Yellow', description: 'Matte charcoal frame with bright stars' },
+  { id: 'yellow', label: 'Yellow & Cream', description: 'Warm yellow standee with ink border' },
+  { id: 'indigo', label: 'Indigo & White', description: 'Crisp indigo header & light neutral frame' },
 ];
 
 export const DEFAULT_QR_POSTER_OPTIONS: QrPosterOptions = {
-  theme: 'indigo',
+  theme: 'sunburst',
   logoMode: 'full-art',
   dotStyle: 'dots',
   eyeStyle: 'circle',
-  accentColor: '#4a6fdc',
+  accentColor: '#edd600',
   autoColorFromLogo: true,
   highContrastDots: false,
   showStars: true,
@@ -209,6 +210,29 @@ export function resolveQrTheme(themeId: QrThemeId, rawAccent: string): QrThemePa
         starStroke: '#141413',
         footerText: '#141413',
         footerMuted: '#57534e',
+      };
+    case 'sunburst':
+      return {
+        id: 'sunburst',
+        label: 'Sunburst & Ink',
+        description: 'Vibrant #EDD600 header & warm cream frame',
+        canvasBg: '#fffef7',
+        outerBorder: '#efe6b0',
+        headerBg: '#edd600',
+        headerText: '#0f172a',
+        headerSubtext: '#334155',
+        qrBoxBg: '#ffffff',
+        qrBoxBorder: '#0f172a',
+        moduleColor: '#0f172a',
+        finderOuterColor: '#0f172a',
+        finderInnerColor: '#a16207',
+        logoRingColor: '#0f172a',
+        logoBadgeBg: '#edd600',
+        logoBadgeText: '#0f172a',
+        starFill: '#edd600',
+        starStroke: '#0f172a',
+        footerText: '#0f172a',
+        footerMuted: '#475569',
       };
     case 'indigo':
     default:
@@ -1029,5 +1053,5 @@ export function renderQrPosterToCanvas({
 
   ctx.fillStyle = palette.footerMuted;
   ctx.font = '500 16px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText('ReviewHelper', width / 2, 1212);
+  ctx.fillText('ReviewBiz', width / 2, 1212);
 }

@@ -2,7 +2,13 @@ import { NextResponse } from 'next/server';
 import { pickAngleAndSeed } from '@/lib/angles';
 import { generateReviewFromGemini } from '@/lib/gemini';
 import { checkSuggestRateLimit, getClientIp } from '@/lib/rate-limit';
-import { buildUserMessage, validateReviewText } from '@/lib/review-postcheck';
+import {
+  buildUserMessage,
+  buildWhatsappFeedbackPrompt,
+  SYSTEM_INSTRUCTION,
+  validateReviewText,
+  WHATSAPP_FEEDBACK_INSTRUCTION,
+} from '@/lib/review-postcheck';
 import {
   countMonthlySuggestions,
   getRecentSuggestions,
@@ -11,6 +17,9 @@ import {
   saveRecentSuggestion,
 } from '@/lib/stores';
 import { suggestInputSchema } from '@/lib/validation';
+import { FEEDBACK_ISSUE_TAGS, getIssueTagLabel } from '@/lib/whatsapp';
+
+const VALID_ISSUE_TAG_IDS = new Set(FEEDBACK_ISSUE_TAGS.map((t) => t.id));
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -28,7 +37,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { slug, rating, language } = parsed.data;
+  const { slug, rating, language, selectedKeywords, issueTags } = parsed.data;
 
   // Step b: Rate limit 10 requests per IP per 10 minutes
   const clientIp = getClientIp(request.headers);
@@ -37,7 +46,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          'You have generated several suggestions recently. Please wait a few minutes or write your own review.',
+          'You have generated several suggestions recently. Please wait a few minutes or write your own message.',
       },
       {
         status: 429,
@@ -58,69 +67,103 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'This store has reached its monthly review suggestion limit. You can still write your own review directly on Google.',
+            'This store has reached its monthly AI suggestion limit. You can still write your own message below.',
         },
         { status: 429 }
       );
     }
 
-    // Step c: Load last 8 recent suggestions for the store
-    const recentSuggestions = await getRecentSuggestions(store.id, 8);
-    const keywords = Array.isArray(store.keywords) ? store.keywords : [];
+    const storeKeywords = Array.isArray(store.keywords) ? store.keywords : [];
+    const isLowRating = rating <= 3;
 
-    // Steps d-f: Generate & post-check (regenerate at most once on post-check failure)
-    let finalReview: string | null = null;
+    // Only allow customer-selected keywords that actually belong to this store's configured keywords
+    const storeKeywordMap = new Map(
+      storeKeywords.map((kw) => [kw.trim().toLowerCase(), kw.trim()])
+    );
+    const activeKeywords =
+      selectedKeywords && selectedKeywords.length > 0
+        ? selectedKeywords
+            .map((kw) => storeKeywordMap.get(kw.trim().toLowerCase()))
+            .filter((kw): kw is string => Boolean(kw))
+            .slice(0, 5)
+        : storeKeywords.slice(0, 5);
+
+    // Map known issue tag IDs to localized labels (ignores arbitrary client strings)
+    const activeIssueLabels = (issueTags ?? [])
+      .filter((id) => VALID_ISSUE_TAG_IDS.has(id))
+      .map((id) => getIssueTagLabel(id, language));
+
+    // Load recent suggestions to avoid repeating phrasing
+    const recentSuggestions = await getRecentSuggestions(store.id, 8);
+
+    let finalDraft: string | null = null;
     let lastAngle: string | undefined;
 
     for (let attempt = 0; attempt < 2; attempt++) {
       const { angle, seed } = pickAngleAndSeed(store.category, lastAngle);
       lastAngle = angle;
 
-      const userMessage = buildUserMessage({
-        name: store.name,
-        category: store.category,
-        city: store.city,
-        rating,
-        angle,
-        keywords,
-        language,
-        recentSuggestions,
-        seed,
-      });
+      const userMessage = isLowRating
+        ? buildWhatsappFeedbackPrompt({
+            name: store.name,
+            category: store.category,
+            city: store.city,
+            rating,
+            language,
+            issueLabels: activeIssueLabels,
+            seed,
+          })
+        : buildUserMessage({
+            name: store.name,
+            category: store.category,
+            city: store.city,
+            rating,
+            angle,
+            keywords: storeKeywords,
+            selectedKeywords: activeKeywords,
+            language,
+            recentSuggestions,
+            seed,
+          });
 
-      const candidate = await generateReviewFromGemini(userMessage);
+      const candidate = await generateReviewFromGemini(
+        userMessage,
+        isLowRating ? WHATSAPP_FEEDBACK_INSTRUCTION : SYSTEM_INSTRUCTION
+      );
+
       const check = validateReviewText(candidate, {
-        keywords,
-        recentSuggestions,
+        keywords: isLowRating ? [] : activeKeywords,
+        recentSuggestions: isLowRating ? [] : recentSuggestions,
       });
 
       if (check.valid) {
-        finalReview = candidate.trim();
+        finalDraft = candidate.trim();
         break;
       }
     }
 
-    if (!finalReview) {
+    if (!finalDraft) {
       return NextResponse.json(
         {
           error:
-            "We couldn't generate a fresh suggestion right now. Please tap Regenerate or write a quick note in your own words.",
+            "We couldn't generate a fresh suggestion right now. Please tap Regenerate or edit the text below.",
         },
         { status: 502 }
       );
     }
 
-    // Step g: Save in recent_suggestions (keep latest 20), log 'suggest' event, return { review }
-    await saveRecentSuggestion(store.id, finalReview, 20);
+    if (!isLowRating) {
+      await saveRecentSuggestion(store.id, finalDraft, 20);
+    }
     await logEvent(store.id, 'suggest', rating);
 
-    return NextResponse.json({ review: finalReview });
+    return NextResponse.json({ review: finalDraft });
   } catch (error) {
     console.error('POST /api/suggest failed:', error);
     return NextResponse.json(
       {
         error:
-          'Something went wrong while drafting a suggestion. Please tap Regenerate to try again.',
+          'Something went wrong while drafting a suggestion. Please try again.',
       },
       { status: 500 }
     );

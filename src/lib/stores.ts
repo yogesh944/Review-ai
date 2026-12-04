@@ -1,5 +1,25 @@
 import { getSupabaseAdmin } from './supabase';
-import type { ActivityEvent, EventType, Store, StoreWithStats } from './types';
+import type {
+  ActivityEvent,
+  BrandProfile,
+  EventType,
+  Store,
+  StoreWithStats,
+  SuperAdminBrandRow,
+  SuperAdminBreakdownItem,
+  SuperAdminSnapshot,
+} from './types';
+
+export function isSchemaMigrationMissingError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  return (
+    msg.includes('public.profiles') ||
+    msg.includes('owner_id') ||
+    msg.includes('schema cache') ||
+    msg.includes('42P01') ||
+    msg.includes('42703')
+  );
+}
 
 export async function getStoreBySlug(slug: string): Promise<Store | null> {
   const supabase = getSupabaseAdmin();
@@ -101,48 +121,65 @@ export async function saveRecentSuggestion(
   }
 }
 
-export async function listStoresWithStats(): Promise<StoreWithStats[]> {
+export async function countStoresForOwner(ownerId: string): Promise<number> {
   const supabase = getSupabaseAdmin();
-
-  const { data: stores, error: storesError } = await supabase
+  const { count, error } = await supabase
     .from('stores')
-    .select('*')
-    .order('created_at', { ascending: false });
+    .select('*', { count: 'exact', head: true })
+    .eq('owner_id', ownerId);
 
-  if (storesError) {
-    throw new Error(`Failed to load stores: ${storesError.message}`);
+  if (error) {
+    throw new Error(`Failed to check existing stores: ${error.message}`);
   }
 
-  const storeList = (stores ?? []) as Store[];
-  if (storeList.length === 0) return [];
+  return count ?? 0;
+}
 
-  const now = new Date();
-  const thirtyDaysAgoMs = now.getTime() - 30 * 24 * 60 * 60 * 1000;
-  const monthStartMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
-  const earliestIso = new Date(Math.min(thirtyDaysAgoMs, monthStartMs)).toISOString();
+interface StoreStatBucket {
+  scans_30d: number;
+  suggestions_30d: number;
+  copies_30d: number;
+  whatsapp_30d: number;
+  suggestions_this_month: number;
+}
 
-  const statsMap = new Map<
-    string,
-    { scans_30d: number; suggestions_30d: number; copies_30d: number; suggestions_this_month: number }
-  >();
-
+async function computeStoreStatsMap(
+  storeList: Store[],
+  filterStoreIds?: string[] | null
+): Promise<Map<string, StoreStatBucket>> {
+  const statsMap = new Map<string, StoreStatBucket>();
   for (const store of storeList) {
     statsMap.set(store.id, {
       scans_30d: 0,
       suggestions_30d: 0,
       copies_30d: 0,
+      whatsapp_30d: 0,
       suggestions_this_month: 0,
     });
   }
 
-  // Paginate in 1000-row chunks so high-volume stores stay accurate.
+  if (storeList.length === 0) return statsMap;
+  if (Array.isArray(filterStoreIds) && filterStoreIds.length === 0) return statsMap;
+
+  const supabase = getSupabaseAdmin();
+  const now = new Date();
+  const thirtyDaysAgoMs = now.getTime() - 30 * 24 * 60 * 60 * 1000;
+  const monthStartMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const earliestIso = new Date(Math.min(thirtyDaysAgoMs, monthStartMs)).toISOString();
+
   const pageSize = 1000;
   for (let from = 0; ; from += pageSize) {
-    const { data: events, error: eventsError } = await supabase
+    let query = supabase
       .from('events')
       .select('store_id, type, created_at')
       .gte('created_at', earliestIso)
       .range(from, from + pageSize - 1);
+
+    if (Array.isArray(filterStoreIds)) {
+      query = query.in('store_id', filterStoreIds);
+    }
+
+    const { data: events, error: eventsError } = await query;
 
     if (eventsError) {
       throw new Error(`Failed to load event stats: ${eventsError.message}`);
@@ -159,6 +196,7 @@ export async function listStoresWithStats(): Promise<StoreWithStats[]> {
         if (ev.type === 'scan') bucket.scans_30d += 1;
         else if (ev.type === 'suggest') bucket.suggestions_30d += 1;
         else if (ev.type === 'copy') bucket.copies_30d += 1;
+        else if (ev.type === 'whatsapp') bucket.whatsapp_30d += 1;
       }
 
       if (ev.type === 'suggest' && createdMs >= monthStartMs) {
@@ -169,26 +207,58 @@ export async function listStoresWithStats(): Promise<StoreWithStats[]> {
     if (events.length < pageSize) break;
   }
 
+  return statsMap;
+}
+
+function attachStats(storeList: Store[], statsMap: Map<string, StoreStatBucket>): StoreWithStats[] {
   return storeList.map((store) => ({
     ...store,
+    owner_id: store.owner_id ?? null,
+    whatsapp_number: store.whatsapp_number ?? null,
     ...(statsMap.get(store.id) ?? {
       scans_30d: 0,
       suggestions_30d: 0,
       copies_30d: 0,
+      whatsapp_30d: 0,
       suggestions_this_month: 0,
     }),
   }));
 }
 
-export async function listRecentEvents(
+export async function listStoresWithStatsForOwner(ownerId: string): Promise<StoreWithStats[]> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: stores, error: storesError } = await supabase
+    .from('stores')
+    .select('*')
+    .eq('owner_id', ownerId)
+    .order('created_at', { ascending: false });
+
+  if (storesError) {
+    throw new Error(`Failed to load stores: ${storesError.message}`);
+  }
+
+  const storeList = (stores ?? []) as Store[];
+  if (storeList.length === 0) return [];
+
+  const storeIds = storeList.map((s) => s.id);
+  const statsMap = await computeStoreStatsMap(storeList, storeIds);
+  return attachStats(storeList, statsMap);
+}
+
+export async function listRecentEventsForStores(
+  storeIds: string[],
   limit = 15,
   storesById?: Map<string, Pick<Store, 'name' | 'slug'>>
 ): Promise<ActivityEvent[]> {
+  if (storeIds.length === 0) return [];
+
   const supabase = getSupabaseAdmin();
 
   const { data: events, error } = await supabase
     .from('events')
     .select('id, store_id, type, rating, created_at')
+    .in('store_id', storeIds)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(limit);
@@ -204,7 +274,8 @@ export async function listRecentEvents(
   if (!lookup) {
     const { data: stores, error: storesError } = await supabase
       .from('stores')
-      .select('id, name, slug');
+      .select('id, name, slug')
+      .in('id', storeIds);
 
     if (storesError) {
       throw new Error(`Failed to load stores for activity feed: ${storesError.message}`);
@@ -233,15 +304,190 @@ export async function listRecentEvents(
   });
 }
 
-export async function getAdminDashboardSnapshot(eventLimit = 15): Promise<{
+export async function getAdminDashboardSnapshotForOwner(
+  ownerId: string,
+  eventLimit = 15
+): Promise<{
   stores: StoreWithStats[];
   events: ActivityEvent[];
 }> {
-  const stores = await listStoresWithStats();
-  const storesById = new Map<string, Pick<Store, 'name' | 'slug'>>();
-  for (const store of stores) {
-    storesById.set(store.id, { name: store.name, slug: store.slug });
+  const stores = await listStoresWithStatsForOwner(ownerId);
+  if (stores.length === 0) {
+    return { stores: [], events: [] };
   }
-  const events = await listRecentEvents(eventLimit, storesById);
+
+  const storesById = new Map(stores.map((s) => [s.id, { name: s.name, slug: s.slug }]));
+  const events = await listRecentEventsForStores(
+    stores.map((s) => s.id),
+    eventLimit,
+    storesById
+  );
   return { stores, events };
+}
+
+function buildBreakdown(values: Array<string | null | undefined>, fallbackLabel: string): SuperAdminBreakdownItem[] {
+  const buckets = new Map<string, { label: string; count: number }>();
+
+  for (const raw of values) {
+    const cleaned = raw?.trim();
+    const label = cleaned && cleaned.length > 0 ? cleaned : fallbackLabel;
+    const key = label.toLowerCase();
+    const existing = buckets.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      buckets.set(key, { label, count: 1 });
+    }
+  }
+
+  return Array.from(buckets.values()).sort((a, b) => {
+    if (b.count !== a.count) return b.count - a.count;
+    return a.label.localeCompare(b.label);
+  });
+}
+
+export async function getSuperAdminSnapshot(): Promise<SuperAdminSnapshot> {
+  const supabase = getSupabaseAdmin();
+
+  const [profilesRes, storesRes, recentEventsRes] = await Promise.all([
+    supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+    supabase.from('stores').select('*').order('created_at', { ascending: false }),
+    supabase
+      .from('events')
+      .select('id, store_id, type, rating, created_at')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(20),
+  ]);
+
+  if (profilesRes.error) {
+    throw new Error(`Failed to load profiles: ${profilesRes.error.message}`);
+  }
+  if (storesRes.error) {
+    throw new Error(`Failed to load platform stores: ${storesRes.error.message}`);
+  }
+  if (recentEventsRes.error) {
+    throw new Error(`Failed to load platform events: ${recentEventsRes.error.message}`);
+  }
+
+  const profiles = (profilesRes.data ?? []) as BrandProfile[];
+  const rawStores = (storesRes.data ?? []) as Store[];
+  const statsMap = await computeStoreStatsMap(rawStores, null);
+  const storesWithStats = attachStats(rawStores, statsMap);
+
+  const storeByOwnerId = new Map<string, StoreWithStats>();
+  const storeById = new Map<string, StoreWithStats>();
+  const unassignedStores: StoreWithStats[] = [];
+
+  for (const store of storesWithStats) {
+    storeById.set(store.id, store);
+    if (store.owner_id) {
+      if (!storeByOwnerId.has(store.owner_id)) {
+        storeByOwnerId.set(store.owner_id, store);
+      }
+    } else {
+      unassignedStores.push(store);
+    }
+  }
+
+  const brands: SuperAdminBrandRow[] = profiles.map((profile) => ({
+    profile,
+    store: storeByOwnerId.get(profile.id) ?? null,
+  }));
+
+  const nowMs = Date.now();
+  const sevenDaysAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  const thirtyDaysAgoMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+
+  let newUsers7d = 0;
+  let newUsers30d = 0;
+  let onboardedUsers = 0;
+  let activeBrands30d = 0;
+  let googleSignups = 0;
+  let emailSignups = 0;
+
+  for (const row of brands) {
+    const createdMs = new Date(row.profile.created_at).getTime();
+    if (createdMs >= sevenDaysAgoMs) newUsers7d += 1;
+    if (createdMs >= thirtyDaysAgoMs) newUsers30d += 1;
+    if (row.profile.onboarding_completed) onboardedUsers += 1;
+    if (row.profile.auth_provider === 'google') googleSignups += 1;
+    else emailSignups += 1;
+
+    if (
+      row.store &&
+      row.store.scans_30d +
+        row.store.suggestions_30d +
+        row.store.copies_30d +
+        row.store.whatsapp_30d >
+        0
+    ) {
+      activeBrands30d += 1;
+    }
+  }
+
+  let scans30d = 0;
+  let suggestions30d = 0;
+  let copies30d = 0;
+  let whatsapp30d = 0;
+  let suggestionsThisMonth = 0;
+
+  for (const s of storesWithStats) {
+    scans30d += s.scans_30d;
+    suggestions30d += s.suggestions_30d;
+    copies30d += s.copies_30d;
+    whatsapp30d += s.whatsapp_30d;
+    suggestionsThisMonth += s.suggestions_this_month;
+  }
+
+  const categorySources: Array<string | null | undefined> = brands.map(
+    (b) => b.store?.category || b.profile.brand_category
+  );
+  for (const s of unassignedStores) {
+    categorySources.push(s.category);
+  }
+
+  const locationSources: Array<string | null | undefined> = brands.map(
+    (b) => b.store?.city || b.profile.city
+  );
+  for (const s of unassignedStores) {
+    locationSources.push(s.city);
+  }
+
+  const recentEvents: ActivityEvent[] = (recentEventsRes.data ?? []).map((ev) => {
+    const st = storeById.get(ev.store_id as string);
+    return {
+      id: Number(ev.id),
+      store_id: ev.store_id as string,
+      store_name: st?.name ?? 'Deleted store',
+      store_slug: st?.slug ?? '',
+      type: ev.type as EventType,
+      rating: typeof ev.rating === 'number' ? ev.rating : null,
+      created_at: ev.created_at as string,
+    };
+  });
+
+  return {
+    overview: {
+      totalUsers: profiles.length,
+      newUsers7d,
+      newUsers30d,
+      onboardedUsers,
+      activeBrands30d,
+      googleSignups,
+      emailSignups,
+      totalStores: storesWithStats.length,
+      unassignedStoresCount: unassignedStores.length,
+      scans30d,
+      suggestions30d,
+      copies30d,
+      whatsapp30d,
+      suggestionsThisMonth,
+    },
+    brands,
+    unassignedStores,
+    categoryBreakdown: buildBreakdown(categorySources, 'Uncategorized'),
+    locationBreakdown: buildBreakdown(locationSources, 'Location not set'),
+    recentEvents,
+  };
 }

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { verifyAdminRequest } from '@/lib/auth';
+import { requireAuthenticatedBrand } from '@/lib/auth';
 import { getSupabaseAdmin } from '@/lib/supabase';
-import { storeFormSchema } from '@/lib/validation';
+import { brandStoreFormSchema } from '@/lib/validation';
 
 const uuidSchema = z.string().uuid();
 
@@ -10,10 +10,10 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  if (!(await verifyAdminRequest(request))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAuthenticatedBrand(request);
+  if (!auth.ok) return auth.response;
 
+  const { user } = auth.context;
   const { id } = await context.params;
   if (!uuidSchema.safeParse(id).success) {
     return NextResponse.json({ error: 'Invalid store ID.' }, { status: 400 });
@@ -26,7 +26,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid request payload.' }, { status: 400 });
   }
 
-  const parsed = storeFormSchema.safeParse(body);
+  const parsed = brandStoreFormSchema.safeParse(body);
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0]?.message ?? 'Invalid store fields.';
     return NextResponse.json({ error: firstIssue }, { status: 400 });
@@ -38,6 +38,7 @@ export async function PATCH(
       .from('stores')
       .update(parsed.data)
       .eq('id', id)
+      .eq('owner_id', user.id)
       .select('*')
       .maybeSingle();
 
@@ -66,10 +67,10 @@ export async function DELETE(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  if (!(await verifyAdminRequest(request))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAuthenticatedBrand(request);
+  if (!auth.ok) return auth.response;
 
+  const { user } = auth.context;
   const { id } = await context.params;
   if (!uuidSchema.safeParse(id).success) {
     return NextResponse.json({ error: 'Invalid store ID.' }, { status: 400 });
@@ -81,6 +82,7 @@ export async function DELETE(
       .from('stores')
       .delete()
       .eq('id', id)
+      .eq('owner_id', user.id)
       .select('id')
       .maybeSingle();
 

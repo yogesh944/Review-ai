@@ -1,6 +1,6 @@
 import dns from 'node:dns/promises';
 import { NextResponse } from 'next/server';
-import { verifyAdminRequest } from '@/lib/auth';
+import { requireAuthenticatedBrand } from '@/lib/auth';
 import { detectImageMimeFromBytes, isPrivateOrReservedIp } from '@/lib/image-sniffer';
 
 export const runtime = 'nodejs';
@@ -35,9 +35,8 @@ async function resolvesToSafePublicIp(hostname: string): Promise<boolean> {
 }
 
 export async function GET(request: Request) {
-  if (!(await verifyAdminRequest(request))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAuthenticatedBrand(request);
+  if (!auth.ok) return auth.response;
 
   const { searchParams } = new URL(request.url);
   const rawUrl = searchParams.get('url')?.trim() ?? '';

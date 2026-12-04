@@ -78,6 +78,10 @@ const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
 const suggestLimiter = new SlidingWindowLimiter(10, TEN_MINUTES_MS);
 const loginFailureLimiter = new SlidingWindowLimiter(5, FIFTEEN_MINUTES_MS);
+const signupLimiter = new SlidingWindowLimiter(6, FIFTEEN_MINUTES_MS);
+const passwordResetLimiter = new SlidingWindowLimiter(3, FIFTEEN_MINUTES_MS);
+const keywordLimiter = new SlidingWindowLimiter(20, TEN_MINUTES_MS);
+const onboardingLimiter = new SlidingWindowLimiter(20, TEN_MINUTES_MS);
 const eventLimiter = new SlidingWindowLimiter(30, TEN_MINUTES_MS);
 const scanLimiter = new SlidingWindowLimiter(40, TEN_MINUTES_MS);
 
@@ -85,16 +89,32 @@ export function checkSuggestRateLimit(ip: string, now = Date.now()): RateLimitRe
   return suggestLimiter.consume(ip, now);
 }
 
-export function checkLoginRateLimit(ip: string, now = Date.now()): RateLimitResult {
-  return loginFailureLimiter.checkStatus(ip, now);
+export function checkLoginRateLimit(key: string, now = Date.now()): RateLimitResult {
+  return loginFailureLimiter.checkStatus(key, now);
 }
 
-export function recordFailedLoginAttempt(ip: string, now = Date.now()): RateLimitResult {
-  return loginFailureLimiter.consume(ip, now);
+export function recordFailedLoginAttempt(key: string, now = Date.now()): RateLimitResult {
+  return loginFailureLimiter.consume(key, now);
 }
 
-export function clearLoginFailures(ip: string): void {
-  loginFailureLimiter.reset(ip);
+export function clearLoginFailures(key: string): void {
+  loginFailureLimiter.reset(key);
+}
+
+export function checkSignupRateLimit(key: string, now = Date.now()): RateLimitResult {
+  return signupLimiter.consume(key, now);
+}
+
+export function checkPasswordResetRateLimit(key: string, now = Date.now()): RateLimitResult {
+  return passwordResetLimiter.consume(key, now);
+}
+
+export function checkKeywordRateLimit(userId: string, now = Date.now()): RateLimitResult {
+  return keywordLimiter.consume(userId, now);
+}
+
+export function checkOnboardingRateLimit(userId: string, now = Date.now()): RateLimitResult {
+  return onboardingLimiter.consume(userId, now);
 }
 
 export function checkEventRateLimit(ip: string, now = Date.now()): RateLimitResult {

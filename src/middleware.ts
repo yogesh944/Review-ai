@@ -1,35 +1,111 @@
+import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { ADMIN_COOKIE_NAME, verifySessionToken } from './lib/auth';
+import { isConfiguredSuperAdminEmail, isUserEmailVerified } from './lib/auth-utils';
+import { AUTH_COOKIE_OPTIONS, getSupabasePublicConfig } from './lib/supabase-config';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Login and logout endpoints handle auth state transitions themselves.
-  if (pathname === '/api/admin/login' || pathname === '/api/admin/logout') {
-    return NextResponse.next();
+  if (pathname === '/admin/login') {
+    return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  const isAuthenticated = await verifySessionToken(token);
+  const config = getSupabasePublicConfig();
+  let supabaseResponse = NextResponse.next({ request });
 
-  if (pathname === '/admin/login') {
-    if (isAuthenticated) {
+  let user: {
+    id: string;
+    email?: string;
+    email_confirmed_at?: string | null;
+    confirmed_at?: string | null;
+    app_metadata?: Record<string, unknown>;
+  } | null = null;
+
+  if (config) {
+    const supabase = createServerClient(config.url, config.anonKey, {
+      cookieOptions: AUTH_COOKIE_OPTIONS,
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet, headers) {
+          for (const { name, value } of cookiesToSet) {
+            request.cookies.set(name, value);
+          }
+
+          supabaseResponse = NextResponse.next({ request });
+
+          for (const { name, value, options } of cookiesToSet) {
+            supabaseResponse.cookies.set(name, value, {
+              ...options,
+              ...AUTH_COOKIE_OPTIONS,
+            });
+          }
+
+          if (headers) {
+            for (const [key, value] of Object.entries(headers)) {
+              supabaseResponse.headers.set(key, value);
+            }
+          }
+        },
+      },
+    });
+
+    const { data } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+    user = data?.user ?? null;
+  }
+
+  const isAuthPage = pathname === '/login' || pathname === '/signup';
+  if (isAuthPage) {
+    if (user) {
       return NextResponse.redirect(new URL('/admin', request.url));
     }
-    return NextResponse.next();
+    return supabaseResponse;
   }
 
-  if (!isAuthenticated) {
-    if (pathname.startsWith('/api/admin')) {
+  const isProtectedApi =
+    pathname.startsWith('/api/admin') ||
+    pathname.startsWith('/api/super-admin') ||
+    pathname === '/api/onboarding' ||
+    pathname === '/api/auth/reset-password';
+
+  if (!user) {
+    if (isProtectedApi) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const loginUrl = new URL('/admin/login', request.url);
+    const loginUrl = new URL('/login', request.url);
     return NextResponse.redirect(loginUrl);
   }
 
-  return NextResponse.next();
+  const isSuperAdminRoute =
+    pathname.startsWith('/super-admin') || pathname.startsWith('/api/super-admin');
+
+  if (isSuperAdminRoute) {
+    const allowed = isUserEmailVerified(user) && isConfiguredSuperAdminEmail(user.email);
+    if (!allowed) {
+      if (pathname.startsWith('/api/')) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      return NextResponse.redirect(new URL('/admin', request.url));
+    }
+  }
+
+  return supabaseResponse;
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*', '/api/admin/:path*'],
+  matcher: [
+    '/admin',
+    '/admin/:path*',
+    '/onboarding',
+    '/super-admin',
+    '/super-admin/:path*',
+    '/login',
+    '/signup',
+    '/reset-password',
+    '/api/admin/:path*',
+    '/api/super-admin/:path*',
+    '/api/onboarding',
+    '/api/auth/reset-password',
+  ],
 };

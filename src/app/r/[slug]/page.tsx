@@ -16,10 +16,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const store = await getStoreBySlug(slug).catch(() => null);
   if (!store) {
-    return { title: 'Store not found | ReviewHelper' };
+    return { title: 'Store not found | ReviewBiz' };
   }
   return {
-    title: `Review ${store.name} | ReviewHelper`,
+    title: `Review ${store.name} | ReviewBiz`,
     description: `Share your experience with ${store.name}.`,
   };
 }
@@ -55,6 +55,8 @@ export default async function CustomerReviewPage({
         category: store.category,
         city: store.city,
         google_place_id: store.google_place_id,
+        whatsapp_number: store.whatsapp_number ?? null,
+        keywords: Array.isArray(store.keywords) ? store.keywords.slice(0, 5) : [],
         logo_url: store.logo_url,
         accent_color: normalizeAccentColor(store.accent_color),
       }}
