@@ -68,6 +68,7 @@ export async function GET(request: Request) {
       return cookiesJar.applyToResponse(NextResponse.redirect(new URL('/admin', origin)));
     }
     console.error('Auth callback profile sync failed:', error);
+    await supabase.auth.signOut().catch(() => {});
     return cookiesJar.applyToResponse(NextResponse.redirect(new URL('/login?error=profile_sync', origin)));
   }
 }

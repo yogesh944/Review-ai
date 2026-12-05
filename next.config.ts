@@ -3,6 +3,14 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
+  async rewrites() {
+    return [
+      {
+        source: '/favicon.ico',
+        destination: '/reviewbiz-icon.png',
+      },
+    ];
+  },
   async headers() {
     return [
       {

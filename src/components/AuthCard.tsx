@@ -17,7 +17,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   oauth_start_failed:
     'Could not connect to Google sign-in. Verify Google provider is enabled in Supabase Auth.',
   rate_limited: 'Too many sign-in requests. Please wait a minute and try again.',
-  profile_sync: 'Signed in, but could not initialize your brand profile. Please check database setup.',
+  profile_sync:
+    'Signed in, but could not initialize your brand profile. Verify SUPABASE_SERVICE_ROLE_KEY and database schema setup.',
 };
 
 const glass =

@@ -5,6 +5,7 @@ import {
   AUTH_COOKIE_OPTIONS,
   getSupabasePublicConfig,
   isSupabaseAuthConfigured,
+  normalizeEnvValue,
   type SupabasePublicConfig,
 } from './supabase-config';
 
@@ -12,6 +13,7 @@ export { AUTH_COOKIE_OPTIONS, getSupabasePublicConfig, isSupabaseAuthConfigured 
 export type { SupabasePublicConfig };
 
 let cachedAdminClient: SupabaseClient | null = null;
+let cachedAdminConfigKey: string | null = null;
 
 export interface PendingCookie {
   name: string;
@@ -24,10 +26,10 @@ export interface PendingCookie {
  * Never import this module from a client component.
  */
 export function getSupabaseAdmin(): SupabaseClient {
-  if (cachedAdminClient) return cachedAdminClient;
-
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = normalizeEnvValue(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const serviceRoleKey = normalizeEnvValue(
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY
+  );
 
   if (!url) {
     throw new Error('Missing SUPABASE_URL environment variable.');
@@ -36,12 +38,18 @@ export function getSupabaseAdmin(): SupabaseClient {
     throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY environment variable.');
   }
 
+  const configKey = `${url}|${serviceRoleKey}`;
+  if (cachedAdminClient && cachedAdminConfigKey === configKey) {
+    return cachedAdminClient;
+  }
+
   cachedAdminClient = createClient(url, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
     },
   });
+  cachedAdminConfigKey = configKey;
 
   return cachedAdminClient;
 }

@@ -58,6 +58,12 @@ import {
   buildWhatsappUrl,
   normalizeWhatsappNumber,
 } from '../src/lib/whatsapp';
+import { normalizeEnvValue } from '../src/lib/supabase-config';
+import {
+  isNextControlFlowError,
+  isSchemaMigrationMissingError,
+  isSupabaseConfigError,
+} from '../src/lib/supabase-errors';
 
 test('slugify and accent color normalization', () => {
   assert.equal(slugify('  Roast & Bean Cafe!  '), 'roast-bean-cafe');
@@ -541,4 +547,37 @@ test('WhatsApp feedback flow, issue-tag templates, and keyword recommendation va
     seed: '1234',
   });
   assert.ok(waPrompt.includes('Selected issue areas: Wait time / speed'));
+});
+
+test('supabase config normalization and error classifiers handle whitespace, quotes, and error types', () => {
+  assert.equal(normalizeEnvValue('  sb_secret_abc  \n'), 'sb_secret_abc');
+  assert.equal(normalizeEnvValue('"https://example.supabase.co"'), 'https://example.supabase.co');
+  assert.equal(normalizeEnvValue("  'sb_secret_xyz' "), 'sb_secret_xyz');
+  assert.equal(normalizeEnvValue(undefined), '');
+
+  assert.equal(
+    isSupabaseConfigError(new Error('Failed to load user profile: Invalid API key')),
+    true
+  );
+  assert.equal(
+    isSupabaseConfigError(new Error('Missing SUPABASE_SERVICE_ROLE_KEY environment variable.')),
+    true
+  );
+  assert.equal(isSupabaseConfigError(new Error('Invalid JWT')), true);
+  assert.equal(isSupabaseConfigError(new Error('Network timeout')), false);
+
+  assert.equal(
+    isSchemaMigrationMissingError(new Error('relation "profiles" does not exist')),
+    true
+  );
+  assert.equal(
+    isSchemaMigrationMissingError(new Error('Could not find the table public.profiles in schema cache')),
+    true
+  );
+  assert.equal(isSchemaMigrationMissingError(new Error('Invalid API key')), false);
+
+  assert.equal(isNextControlFlowError({ digest: 'NEXT_REDIRECT;replace;/login;307;' }), true);
+  assert.equal(isNextControlFlowError({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' }), false);
+  assert.equal(isNextControlFlowError({ digest: 'NEXT_NOT_FOUND' }), true);
+  assert.equal(isNextControlFlowError(new Error('Invalid API key')), false);
 });

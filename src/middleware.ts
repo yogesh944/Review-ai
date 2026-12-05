@@ -57,7 +57,7 @@ export async function middleware(request: NextRequest) {
 
   const isAuthPage = pathname === '/login' || pathname === '/signup';
   if (isAuthPage) {
-    if (user) {
+    if (user && !request.nextUrl.searchParams.has('error')) {
       return NextResponse.redirect(new URL('/admin', request.url));
     }
     return supabaseResponse;

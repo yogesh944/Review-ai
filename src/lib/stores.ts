@@ -1,4 +1,9 @@
 import { getSupabaseAdmin } from './supabase';
+import {
+  isNextControlFlowError,
+  isSchemaMigrationMissingError,
+  isSupabaseConfigError,
+} from './supabase-errors';
 import type {
   ActivityEvent,
   BrandProfile,
@@ -10,16 +15,7 @@ import type {
   SuperAdminSnapshot,
 } from './types';
 
-export function isSchemaMigrationMissingError(error: unknown): boolean {
-  const msg = error instanceof Error ? error.message : String(error ?? '');
-  return (
-    msg.includes('public.profiles') ||
-    msg.includes('owner_id') ||
-    msg.includes('schema cache') ||
-    msg.includes('42P01') ||
-    msg.includes('42703')
-  );
-}
+export { isNextControlFlowError, isSchemaMigrationMissingError, isSupabaseConfigError };
 
 export async function getStoreBySlug(slug: string): Promise<Store | null> {
   const supabase = getSupabaseAdmin();

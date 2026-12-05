@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
 import OnboardingClient from '@/components/OnboardingClient';
+import { SetupErrorFallback } from '@/components/SetupStatusPage';
 import { getAuthenticatedSessionContext } from '@/lib/auth';
-import { isSchemaMigrationMissingError } from '@/lib/stores';
+import { isNextControlFlowError } from '@/lib/stores';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,10 +11,11 @@ export default async function OnboardingPage() {
   try {
     session = await getAuthenticatedSessionContext();
   } catch (error) {
-    if (isSchemaMigrationMissingError(error)) {
-      redirect('/admin');
+    if (isNextControlFlowError(error)) {
+      throw error;
     }
-    throw error;
+    console.error('OnboardingPage auth/profile bootstrap failed:', error);
+    return <SetupErrorFallback error={error} badge="Onboarding" />;
   }
 
   if (!session) {
