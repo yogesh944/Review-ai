@@ -1,4 +1,4 @@
-# ReviewBiz
+# BizReviews
 
 A multi-tenant QR review drafting and feedback platform built with **Next.js 15 (App Router, TypeScript, Tailwind CSS)**, **Supabase (Auth, Postgres & Realtime)**, and the **Google Gemini API (`@google/genai`)**.
 

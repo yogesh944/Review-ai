@@ -16,10 +16,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const store = await getStoreBySlug(slug).catch(() => null);
   if (!store) {
-    return { title: 'Store not found | ReviewBiz' };
+    return { title: 'Store not found | BizReviews' };
   }
   return {
-    title: `Review ${store.name} | ReviewBiz`,
+    title: `Review ${store.name} | BizReviews`,
     description: `Share your experience with ${store.name}.`,
   };
 }

@@ -61,7 +61,7 @@ export default function ProductDemo() {
           <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" />
           <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
           <span className="mx-auto rounded-md bg-white/80 px-6 sm:px-16 py-1 text-[11px] text-[#94A3B8]">
-            ReviewBiz · live preview
+            BizReviews · live preview
           </span>
           <span className="text-[10px] font-medium text-[#94A3B8]">Demo data</span>
         </div>

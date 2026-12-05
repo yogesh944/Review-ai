@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/favicon.ico',
-        destination: '/reviewbiz-icon.png',
+        destination: '/bizreviews-icon.png',
       },
     ];
   },

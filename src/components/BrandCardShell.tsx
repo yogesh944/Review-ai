@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ReviewBizLogo } from '@/components/ReviewBizLogo';
+import { BizReviewsLogo } from '@/components/BizReviewsLogo';
 
 export default function BrandCardShell({
   badge,
@@ -19,8 +19,8 @@ export default function BrandCardShell({
       </div>
       <header className="sticky top-3 z-40 px-3 sm:px-6">
         <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 rounded-full border border-white/75 bg-white/70 backdrop-blur-xl shadow-[0_18px_50px_-22px_rgba(133,108,0,0.28)] px-3.5">
-          <Link href="/" aria-label="ReviewBiz home" className="inline-flex items-center">
-            <ReviewBizLogo size="md" />
+          <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
+            <BizReviewsLogo size="md" />
           </Link>
           {badge && <span className="font-bold text-sm text-[#0F172A]">{badge}</span>}
         </nav>

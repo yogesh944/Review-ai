@@ -221,27 +221,27 @@ test('multi-tenant auth helpers block open redirects, enforce super-admin allowl
   // CSRF same-origin enforcement on state-changing requests
   assert.equal(
     isSameOriginRequest(
-      new Request('https://app.reviewbiz.com/api/admin/stores', {
+      new Request('https://app.bizreviews.com/api/admin/stores', {
         method: 'POST',
-        headers: { origin: 'https://app.reviewbiz.com', host: 'app.reviewbiz.com' },
+        headers: { origin: 'https://app.bizreviews.com', host: 'app.bizreviews.com' },
       })
     ),
     true
   );
   assert.equal(
     isSameOriginRequest(
-      new Request('https://app.reviewbiz.com/api/admin/stores', {
+      new Request('https://app.bizreviews.com/api/admin/stores', {
         method: 'POST',
-        headers: { origin: 'https://evil.example', host: 'app.reviewbiz.com' },
+        headers: { origin: 'https://evil.example', host: 'app.bizreviews.com' },
       })
     ),
     false
   );
   assert.equal(
     isSameOriginRequest(
-      new Request('https://app.reviewbiz.com/api/admin/stores', {
+      new Request('https://app.bizreviews.com/api/admin/stores', {
         method: 'DELETE',
-        headers: { origin: 'null', host: 'app.reviewbiz.com' },
+        headers: { origin: 'null', host: 'app.bizreviews.com' },
       })
     ),
     false

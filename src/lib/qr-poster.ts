@@ -1053,5 +1053,5 @@ export function renderQrPosterToCanvas({
 
   ctx.fillStyle = palette.footerMuted;
   ctx.font = '500 16px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText('ReviewBiz', width / 2, 1212);
+  ctx.fillText('BizReviews', width / 2, 1212);
 }

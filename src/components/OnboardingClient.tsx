@@ -4,7 +4,7 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Building2, LogOut, MapPin, Sparkles } from 'lucide-react';
-import { ReviewBizLogo } from '@/components/ReviewBizLogo';
+import { BizReviewsLogo } from '@/components/BizReviewsLogo';
 import { BRAND_CATEGORY_PRESETS } from '@/lib/constants';
 import type { BrandProfile } from '@/lib/types';
 
@@ -92,8 +92,8 @@ export default function OnboardingClient({ profile }: { profile: BrandProfile })
 
       <header className="sticky top-3 z-50 px-3 sm:px-6">
         <nav className={`${glass} mx-auto flex h-16 max-w-5xl items-center justify-between rounded-full pl-3 sm:pl-3.5 pr-3`}>
-          <Link href="/" aria-label="ReviewBiz home" className="inline-flex items-center">
-            <ReviewBizLogo size="md" />
+          <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
+            <BizReviewsLogo size="md" />
           </Link>
           <div className="flex items-center gap-3">
             <span className="hidden sm:inline text-xs text-[#475569] font-mono">{profile.email}</span>

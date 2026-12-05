@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import QrStudioModal from '@/components/QrStudioModal';
-import { ReviewBizIcon } from '@/components/ReviewBizLogo';
+import { BizReviewsIcon } from '@/components/BizReviewsLogo';
 import { escapeCsvCell } from '@/lib/csv';
 import type { EventType, StoreWithStats, SuperAdminSnapshot } from '@/lib/types';
 
@@ -304,7 +304,7 @@ export default function SuperAdminClient({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `reviewbiz-brands-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `bizreviews-brands-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -336,13 +336,13 @@ export default function SuperAdminClient({
       <header className="sticky top-3 z-40 px-3 sm:px-6 lg:px-10">
         <div className={`${glass} mx-auto max-w-7xl rounded-3xl lg:rounded-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3`}>
           <div className="flex items-center gap-3 min-w-0">
-            <Link href="/" aria-label="ReviewBiz home" className="shrink-0">
-              <ReviewBizIcon size={40} />
+            <Link href="/" aria-label="BizReviews home" className="shrink-0">
+              <BizReviewsIcon size={40} />
             </Link>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-base sm:text-lg font-bold tracking-tight text-[#0F172A]">
-                  ReviewBiz Super-Admin
+                  BizReviews Super-Admin
                 </h1>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EFE6B0] bg-white/90 px-2.5 py-0.5 text-[11px] font-mono text-[#0F172A]">
                   <span

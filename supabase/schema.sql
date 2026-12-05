@@ -1,4 +1,4 @@
--- ReviewBiz multi-tenant SaaS database schema for Supabase (Postgres)
+-- BizReviews multi-tenant SaaS database schema for Supabase (Postgres)
 -- Run this in the Supabase SQL Editor or via Supabase CLI migrations.
 
 create extension if not exists pgcrypto;

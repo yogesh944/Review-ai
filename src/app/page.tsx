@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { ArrowRight, Languages, MessageCircle, QrCode, ShieldCheck, Sparkles, Star } from 'lucide-react';
-import { ReviewBizLogo } from '@/components/ReviewBizLogo';
+import { BizReviewsLogo } from '@/components/BizReviewsLogo';
 import { getAuthenticatedSessionContext } from '@/lib/auth';
 import ProductDemo from './r/[slug]/product-demo';
 
@@ -66,8 +66,8 @@ export default async function HomePage() {
       {/* Floating navbar */}
       <header className="sticky top-3 z-50 px-3 sm:px-6">
         <nav className={`${glass} mx-auto flex h-16 max-w-5xl items-center justify-between rounded-full pl-3 sm:pl-3.5 pr-2.5`}>
-          <Link href="/" aria-label="ReviewBiz home" className="inline-flex items-center">
-            <ReviewBizLogo size="md" />
+          <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
+            <BizReviewsLogo size="md" />
           </Link>
 
           <div className="hidden items-center gap-8 text-sm font-medium text-[#475569] md:flex">
@@ -187,7 +187,7 @@ export default async function HomePage() {
       </main>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFE6B0] bg-white px-5 sm:px-12 py-4 text-xs text-[#64748B]">
-        <ReviewBizLogo size="sm" />
+        <BizReviewsLogo size="sm" />
         <span>Self-serve QR review platform for local &amp; growing brands</span>
       </footer>
     </div>

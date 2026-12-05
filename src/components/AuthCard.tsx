@@ -4,7 +4,7 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
-import { ReviewBizLogo } from '@/components/ReviewBizLogo';
+import { BizReviewsLogo } from '@/components/BizReviewsLogo';
 import { BRAND_CATEGORY_PRESETS } from '@/lib/constants';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
@@ -185,8 +185,8 @@ export default function AuthCard({
       {/* Floating Glass Navbar */}
       <header className="sticky top-3 z-50 px-3 sm:px-6">
         <nav className={`${glass} mx-auto flex h-16 max-w-5xl items-center justify-between rounded-full pl-3 sm:pl-3.5 pr-3`}>
-          <Link href="/" aria-label="ReviewBiz home" className="inline-flex items-center">
-            <ReviewBizLogo size="md" />
+          <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
+            <BizReviewsLogo size="md" />
           </Link>
           <Link
             href="/"

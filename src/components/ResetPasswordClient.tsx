@@ -4,7 +4,7 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Eye, EyeOff, Lock } from 'lucide-react';
-import { ReviewBizLogo } from '@/components/ReviewBizLogo';
+import { BizReviewsLogo } from '@/components/BizReviewsLogo';
 
 const glass =
   'border border-white/75 bg-white/70 backdrop-blur-xl shadow-[0_18px_50px_-22px_rgba(133,108,0,0.28)]';
@@ -69,8 +69,8 @@ export default function ResetPasswordClient({ email }: { email: string }) {
 
       <header className="sticky top-3 z-50 px-3 sm:px-6">
         <nav className={`${glass} mx-auto flex h-16 max-w-5xl items-center justify-between rounded-full pl-3 sm:pl-3.5 pr-4`}>
-          <Link href="/" aria-label="ReviewBiz home" className="inline-flex items-center">
-            <ReviewBizLogo size="md" />
+          <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
+            <BizReviewsLogo size="md" />
           </Link>
           <span className="text-xs font-mono text-[#475569]">{email}</span>
         </nav>

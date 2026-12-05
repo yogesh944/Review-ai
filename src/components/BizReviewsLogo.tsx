@@ -1,6 +1,6 @@
 import Image from 'next/image';
 
-export function ReviewBizLogo({
+export function BizReviewsLogo({
   size = 'md',
   className = '',
 }: {
@@ -17,8 +17,8 @@ export function ReviewBizLogo({
   return (
     <span className={`inline-flex items-center shrink-0 ${className}`}>
       <Image
-        src="/reviewbiz-pill.png"
-        alt="ReviewBiz"
+        src="/bizreviews-pill.png"
+        alt="BizReviews"
         width={1020}
         height={250}
         priority
@@ -28,7 +28,7 @@ export function ReviewBizLogo({
   );
 }
 
-export function ReviewBizIcon({
+export function BizReviewsIcon({
   size = 36,
   className = '',
 }: {
@@ -37,8 +37,8 @@ export function ReviewBizIcon({
 }) {
   return (
     <Image
-      src="/reviewbiz-icon.png"
-      alt="ReviewBiz logo mark"
+      src="/bizreviews-icon.png"
+      alt="BizReviews logo mark"
       width={size}
       height={size}
       priority

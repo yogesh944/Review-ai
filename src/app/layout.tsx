@@ -8,7 +8,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'ReviewBiz',
+  title: 'BizReviews',
   description: 'Simple QR-powered review drafting assistant and WhatsApp care platform for brands.',
 };
 
