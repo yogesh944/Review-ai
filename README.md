@@ -26,7 +26,7 @@ cp .env.example .env.local
 - `SUPABASE_SERVICE_ROLE_KEY`: Server-only Supabase service-role key (never exposed to the client)
 - `SUPABASE_ANON_KEY` & `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Supabase anon/publishable key for SSR auth
 - `GEMINI_API_KEY`: Google AI Studio / Gemini API key
-- `GEMINI_MODEL`: Gemini model name (e.g. `gemini-2.5-flash`)
+- `GEMINI_MODEL`: Gemini model name (e.g. `gemini-3.5-flash-lite`)
 - `SUPERADMIN_EMAILS`: Comma-separated verified Gmail/email address(es) granted `/super-admin` access
 - `NEXT_PUBLIC_APP_URL` *(optional)*: Canonical origin used for QR code links and OAuth callbacks
 

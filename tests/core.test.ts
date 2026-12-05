@@ -64,6 +64,11 @@ import {
   isSchemaMigrationMissingError,
   isSupabaseConfigError,
 } from '../src/lib/supabase-errors';
+import {
+  DEFAULT_GEMINI_MODEL,
+  isGeminiModelUnavailableError,
+  resolveGeminiModelCandidates,
+} from '../src/lib/gemini';
 
 test('slugify and accent color normalization', () => {
   assert.equal(slugify('  Roast & Bean Cafe!  '), 'roast-bean-cafe');
@@ -580,4 +585,27 @@ test('supabase config normalization and error classifiers handle whitespace, quo
   assert.equal(isNextControlFlowError({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' }), false);
   assert.equal(isNextControlFlowError({ digest: 'NEXT_NOT_FOUND' }), true);
   assert.equal(isNextControlFlowError(new Error('Invalid API key')), false);
+});
+
+test('gemini model resolution puts configured model first and classifies 404 model unavailability', () => {
+  assert.deepEqual(resolveGeminiModelCandidates('  gemini-2.5-flash  '), [
+    'gemini-2.5-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-2.5-flash-lite',
+  ]);
+  assert.equal(resolveGeminiModelCandidates('')[0], DEFAULT_GEMINI_MODEL);
+  assert.equal(resolveGeminiModelCandidates('gemini-3.5-flash-lite').length, 3);
+
+  assert.equal(
+    isGeminiModelUnavailableError({
+      status: 404,
+      message: 'This model models/gemini-2.5-flash is no longer available to new users.',
+    }),
+    true
+  );
+  assert.equal(
+    isGeminiModelUnavailableError(new Error('400 API_KEY_INVALID')),
+    false
+  );
 });

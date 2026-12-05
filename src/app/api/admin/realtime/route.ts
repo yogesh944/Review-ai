@@ -25,6 +25,7 @@ export async function GET(request: Request) {
       let debounceTimer: ReturnType<typeof setTimeout> | null = null;
       let syncInterval: ReturnType<typeof setInterval> | null = null;
       let pingInterval: ReturnType<typeof setInterval> | null = null;
+      let lifetimeTimer: ReturnType<typeof setTimeout> | null = null;
 
       const channelName = `admin-realtime-${ownerId}-${crypto.randomUUID()}`;
       const channel = supabase.channel(channelName);
@@ -81,6 +82,7 @@ export async function GET(request: Request) {
         if (debounceTimer) clearTimeout(debounceTimer);
         if (syncInterval) clearInterval(syncInterval);
         if (pingInterval) clearInterval(pingInterval);
+        if (lifetimeTimer) clearTimeout(lifetimeTimer);
         request.signal.removeEventListener('abort', cleanup);
         void supabase.removeChannel(channel).catch(() => {});
         try {
@@ -135,6 +137,9 @@ export async function GET(request: Request) {
           cleanup();
         }
       }, 20000);
+
+      // Close cleanly before Vercel's 300s timeout so EventSource reconnects without 504 errors.
+      lifetimeTimer = setTimeout(cleanup, 240_000);
     },
     cancel() {
       cleanup();

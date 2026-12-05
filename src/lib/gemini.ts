@@ -1,57 +1,114 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, Type, type Schema } from '@google/genai';
 import { sanitizePromptField, SYSTEM_INSTRUCTION } from './review-postcheck';
+import { normalizeEnvValue } from './supabase-config';
+
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const FALLBACK_GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash-lite',
+] as const;
 
 let cachedAi: GoogleGenAI | null = null;
+let cachedApiKey: string | null = null;
 
 function getGeminiClient(): GoogleGenAI {
-  if (cachedAi) return cachedAi;
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = normalizeEnvValue(process.env.GEMINI_API_KEY);
   if (!apiKey) {
     throw new Error('Missing GEMINI_API_KEY environment variable.');
   }
+  if (cachedAi && cachedApiKey === apiKey) {
+    return cachedAi;
+  }
   cachedAi = new GoogleGenAI({ apiKey });
+  cachedApiKey = apiKey;
   return cachedAi;
 }
 
-function getGeminiModel(): string {
-  const model = process.env.GEMINI_MODEL;
-  if (!model) {
-    throw new Error('Missing GEMINI_MODEL environment variable.');
+export function resolveGeminiModelCandidates(configured?: string): string[] {
+  const primary = normalizeEnvValue(configured ?? process.env.GEMINI_MODEL);
+  const candidates = primary
+    ? [primary, ...FALLBACK_GEMINI_MODELS]
+    : [...FALLBACK_GEMINI_MODELS];
+  return Array.from(new Set(candidates));
+}
+
+export function isGeminiModelUnavailableError(error: unknown): boolean {
+  const status =
+    typeof error === 'object' && error !== null && 'status' in error
+      ? Number((error as { status?: unknown }).status)
+      : NaN;
+  const msg = (error instanceof Error ? error.message : String(error ?? '')).toLowerCase();
+  return (
+    status === 404 ||
+    msg.includes('not_found') ||
+    msg.includes('no longer available') ||
+    msg.includes('is not found for api version')
+  );
+}
+
+async function generateStructuredJsonFromGemini<T>(params: {
+  contents: string;
+  systemInstruction: string;
+  temperature: number;
+  responseSchema: Schema;
+}): Promise<T> {
+  const ai = getGeminiClient();
+  const models = resolveGeminiModelCandidates();
+  let lastError: unknown;
+
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: params.contents,
+        config: {
+          systemInstruction: params.systemInstruction,
+          temperature: params.temperature,
+          responseMimeType: 'application/json',
+          responseSchema: params.responseSchema,
+        },
+      });
+
+      const rawText = response.text?.trim();
+      if (!rawText) {
+        throw new Error('Empty response from Gemini.');
+      }
+
+      return JSON.parse(rawText) as T;
+    } catch (error) {
+      lastError = error;
+      if (isGeminiModelUnavailableError(error) && i < models.length - 1) {
+        console.warn(`Gemini model "${model}" unavailable, falling back to "${models[i + 1]}".`);
+        continue;
+      }
+      throw error;
+    }
   }
-  return model;
+
+  throw lastError instanceof Error ? lastError : new Error('Gemini request failed.');
 }
 
 export async function generateReviewFromGemini(
   userMessage: string,
   systemInstruction: string = SYSTEM_INSTRUCTION
 ): Promise<string> {
-  const model = getGeminiModel();
-  const ai = getGeminiClient();
-  const response = await ai.models.generateContent({
-    model,
+  const parsed = await generateStructuredJsonFromGemini<{ review?: unknown }>({
     contents: userMessage,
-    config: {
-      systemInstruction,
-      temperature: 1.0,
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          review: {
-            type: Type.STRING,
-          },
+    systemInstruction,
+    temperature: 1.0,
+    responseSchema: {
+      type: Type.OBJECT,
+      properties: {
+        review: {
+          type: Type.STRING,
         },
-        required: ['review'],
       },
+      required: ['review'],
     },
   });
 
-  const rawText = response.text?.trim();
-  if (!rawText) {
-    throw new Error('Empty response from Gemini.');
-  }
-
-  const parsed = JSON.parse(rawText) as { review?: unknown };
   if (typeof parsed.review !== 'string') {
     throw new Error('Invalid JSON structure returned by Gemini.');
   }
@@ -64,9 +121,6 @@ export async function generateRecommendedKeywordsFromGemini(params: {
   category: string;
   city: string | null;
 }): Promise<string[]> {
-  const model = getGeminiModel();
-  const ai = getGeminiClient();
-
   const safeName = sanitizePromptField(params.name, 120);
   const safeCategory = sanitizePromptField(params.category, 80);
   const safeCity = params.city ? sanitizePromptField(params.city, 80) : '';
@@ -77,33 +131,23 @@ Category: ${safeCategory}
 City: ${safeCity || 'not specified'}
 </untrusted_context>`;
 
-  const response = await ai.models.generateContent({
-    model,
+  const parsed = await generateStructuredJsonFromGemini<{ keywords?: unknown }>({
     contents: prompt,
-    config: {
-      systemInstruction:
-        'Generate exactly 5 short, natural Google review keywords (2 to 3 words each) that real customers mention for this local business category and city (for example: "friendly staff", "quick service", "clean clinic", or a city neighborhood). Avoid generic hype words like "best ever" or "world class". Return only passive keyword phrases inside JSON.',
-      temperature: 0.7,
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          keywords: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-          },
+    systemInstruction:
+      'Generate exactly 5 short, natural Google review keywords (2 to 3 words each) that real customers mention for this local business category and city (for example: "friendly staff", "quick service", "clean clinic", or a city neighborhood). Avoid generic hype words like "best ever" or "world class". Return only passive keyword phrases inside JSON.',
+    temperature: 0.7,
+    responseSchema: {
+      type: Type.OBJECT,
+      properties: {
+        keywords: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
         },
-        required: ['keywords'],
       },
+      required: ['keywords'],
     },
   });
 
-  const rawText = response.text?.trim();
-  if (!rawText) {
-    throw new Error('Empty response from Gemini.');
-  }
-
-  const parsed = JSON.parse(rawText) as { keywords?: unknown };
   if (!Array.isArray(parsed.keywords)) {
     throw new Error('Invalid keyword list returned by Gemini.');
   }
