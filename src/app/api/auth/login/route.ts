@@ -102,7 +102,7 @@ export async function POST(request: Request) {
     if (!profile.onboarding_completed) {
       redirectTo = '/onboarding';
     } else if (canAccessSuperAdmin(profile, emailVerified)) {
-      redirectTo = '/admin';
+      redirectTo = '/super-admin';
     }
   } catch (err) {
     if (!isSchemaMigrationMissingError(err)) {

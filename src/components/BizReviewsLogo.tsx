@@ -22,7 +22,7 @@ export function BizReviewsLogo({
         width={1020}
         height={250}
         priority
-        className={`${heightClass} w-auto rounded-full shadow-sm shadow-[#0F172A]/15`}
+        className={`${heightClass} w-auto rounded-full shadow-sm shadow-[#1C1B18]/15`}
       />
     </span>
   );

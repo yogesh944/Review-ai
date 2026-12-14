@@ -8,11 +8,8 @@ import { BizReviewsLogo } from '@/components/BizReviewsLogo';
 import { BRAND_CATEGORY_PRESETS } from '@/lib/constants';
 import type { BrandProfile } from '@/lib/types';
 
-const glass =
-  'border border-white/75 bg-white/70 backdrop-blur-xl shadow-[0_18px_50px_-22px_rgba(133,108,0,0.28)]';
-
 const inputClass =
-  'w-full rounded-2xl border border-[#EFE6B0] bg-[#FFFEF7] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:bg-white focus:outline-none focus:border-[#D4BE00] focus:ring-2 focus:ring-[#EDD600]/35';
+  'w-full rounded-lg border border-[#DAD6C9] bg-white px-3.5 py-2.5 text-sm text-[#1C1B18] placeholder:text-[#8A867B] transition-colors focus:outline-none focus:border-[#1C1B18] focus:ring-2 focus:ring-[#F5DE4B]/60';
 
 export default function OnboardingClient({ profile }: { profile: BrandProfile }) {
   const router = useRouter();
@@ -83,24 +80,18 @@ export default function OnboardingClient({ profile }: { profile: BrandProfile })
   }
 
   return (
-    <div className="relative min-h-dvh w-full overflow-x-hidden bg-[#FFFEF7] text-[#0F172A] flex flex-col">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[720px]">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FFF7B3] via-[#FDF296] to-[#FFFEF7]" />
-        <div className="absolute -left-32 top-44 h-[380px] w-[380px] rounded-full bg-[#EDD600]/35 blur-[100px]" />
-        <div className="absolute -right-32 top-36 h-[380px] w-[380px] rounded-full bg-[#FDE68A]/55 blur-[100px]" />
-      </div>
-
-      <header className="sticky top-3 z-50 px-3 sm:px-6">
-        <nav className={`${glass} mx-auto flex h-16 max-w-5xl items-center justify-between rounded-full pl-3 sm:pl-3.5 pr-3`}>
+    <div className="min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased flex flex-col">
+      <header className="sticky top-0 z-50 w-full border-b border-[#E7E4DA] bg-[#FBFAF6]/95 backdrop-blur">
+        <nav className="flex h-16 w-full items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
             <BizReviewsLogo size="md" />
           </Link>
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-xs text-[#475569] font-mono">{profile.email}</span>
+            <span className="hidden sm:inline text-xs text-[#6B675E] font-mono">{profile.email}</span>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/85 hover:bg-white border border-[#EFE6B0] px-4 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-4 py-1.5 text-xs font-semibold text-[#1C1B18] transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign out</span>
@@ -109,26 +100,26 @@ export default function OnboardingClient({ profile }: { profile: BrandProfile })
         </nav>
       </header>
 
-      <main className="relative flex-1 flex items-center justify-center px-5 py-12">
-        <div className="w-full max-w-lg rounded-[2rem] border border-white/85 bg-white/85 backdrop-blur-xl shadow-[0_24px_60px_-24px_rgba(133,108,0,0.28)] p-7 sm:p-9">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDD600] px-3.5 py-1 text-xs font-semibold text-[#0F172A]">
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-8 py-12">
+        <div className="w-full max-w-lg rounded-2xl border border-[#E7E4DA] bg-white shadow-[0_1px_2px_rgba(28,27,24,0.06),0_18px_36px_-20px_rgba(28,27,24,0.22)] p-7 sm:p-9">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5DE4B] px-3.5 py-1 text-xs font-semibold text-[#1C1B18]">
             <Sparkles className="w-3.5 h-3.5" />
             Step 1 of 1 · Brand Profile
           </span>
-          <h1 className="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+          <h1 className="mt-4 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1C1B18]">
             Tell us about your brand
           </h1>
-          <p className="mt-1.5 text-sm text-[#64748B]">
+          <p className="mt-1.5 text-sm text-[#6B675E]">
             We use these details to pre-fill your store setup, AI review keywords, and workspace defaults.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="onboard-brand-name" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="onboard-brand-name" className="block text-xs font-semibold text-[#1C1B18] mb-1">
                 Brand / Company Name *
               </label>
               <div className="relative">
-                <Building2 className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Building2 className="w-4 h-4 text-[#6B675E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="onboard-brand-name"
                   type="text"
@@ -143,7 +134,7 @@ export default function OnboardingClient({ profile }: { profile: BrandProfile })
             </div>
 
             <div>
-              <label htmlFor="onboard-category" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="onboard-category" className="block text-xs font-semibold text-[#1C1B18] mb-1">
                 What kind of brand are you? *
               </label>
               <select
@@ -174,11 +165,11 @@ export default function OnboardingClient({ profile }: { profile: BrandProfile })
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="onboard-city" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="onboard-city" className="block text-xs font-semibold text-[#1C1B18] mb-1">
                   City / Location *
                 </label>
                 <div className="relative">
-                  <MapPin className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <MapPin className="w-4 h-4 text-[#6B675E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="onboard-city"
                     type="text"
@@ -192,7 +183,7 @@ export default function OnboardingClient({ profile }: { profile: BrandProfile })
                 </div>
               </div>
               <div>
-                <label htmlFor="onboard-country" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="onboard-country" className="block text-xs font-semibold text-[#1C1B18] mb-1">
                   Country
                 </label>
                 <input
@@ -208,7 +199,7 @@ export default function OnboardingClient({ profile }: { profile: BrandProfile })
             </div>
 
             {error && (
-              <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+              <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
                 {error}
               </div>
             )}
@@ -216,7 +207,7 @@ export default function OnboardingClient({ profile }: { profile: BrandProfile })
             <button
               type="submit"
               disabled={isSaving}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#0F172A]/20 transition-all hover:-translate-y-0.5 disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#1C1B18] hover:bg-[#35332D] px-6 py-3.5 text-sm font-semibold text-white transition-colors disabled:opacity-50"
             >
               <span>{isSaving ? 'Saving...' : 'Continue to my dashboard'}</span>
               {!isSaving && <ArrowRight className="w-4 h-4" />}

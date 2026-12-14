@@ -11,6 +11,7 @@ import {
   Star,
 } from 'lucide-react';
 import { buildGoogleReviewUrl } from '@/lib/google-review';
+import { GoogleIcon, WhatsAppIcon } from '@/components/BrandIcons';
 import type { Language } from '@/lib/types';
 import {
   buildInstantWhatsappTemplate,
@@ -45,8 +46,8 @@ const RATING_LABELS: Record<number, string> = {
   5: 'Excellent!',
 };
 
-const glass =
-  'border border-white/75 bg-white/70 backdrop-blur-xl shadow-[0_18px_50px_-22px_rgba(133,108,0,0.28)]';
+const cardShadow =
+  'shadow-[0_1px_2px_rgba(28,27,24,0.06),0_18px_36px_-20px_rgba(28,27,24,0.22)]';
 
 export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }) {
   const recommendedKeywords = Array.isArray(store.keywords)
@@ -59,7 +60,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
   const [review, setReview] = useState('');
   const [selectedKeywords, setSelectedKeywords] = useState<string[]>(recommendedKeywords);
   const [selectedIssueTags, setSelectedIssueTags] = useState<string[]>([]);
-  const [hasEditedLowRating, setHasEditedLowRating] = useState(false);
+  const [lowRatingSource, setLowRatingSource] = useState<'template' | 'ai' | 'manual'>('template');
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -129,7 +130,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
 
       setReview(data.review);
       if (params.nextRating <= 3) {
-        setHasEditedLowRating(true);
+        setLowRatingSource('ai');
       }
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -153,6 +154,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
     setCopyStatus('idle');
     setShowPostHint(false);
     setWhatsappSent(false);
+    setLowRatingSource('template');
     setReview(
       buildInstantWhatsappTemplate({
         storeName: store.name,
@@ -166,7 +168,6 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
   function handleSelectStar(starValue: number) {
     setRating(starValue);
     if (starValue <= 3) {
-      setHasEditedLowRating(false);
       applyInstantWhatsappTemplate(starValue, language, selectedIssueTags);
     } else {
       void fetchSuggestion({
@@ -182,7 +183,13 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
     if (rating === null) return;
 
     if (rating <= 3) {
-      if (!hasEditedLowRating) {
+      if (lowRatingSource === 'ai') {
+        void fetchSuggestion({
+          nextRating: rating,
+          nextLanguage,
+          nextIssueTags: selectedIssueTags,
+        });
+      } else if (lowRatingSource === 'template') {
         applyInstantWhatsappTemplate(rating, nextLanguage, selectedIssueTags);
       }
     } else {
@@ -200,7 +207,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
       : [...selectedIssueTags, tagId];
     setSelectedIssueTags(nextTags);
 
-    if (rating !== null && rating <= 3 && !hasEditedLowRating) {
+    if (rating !== null && rating <= 3 && lowRatingSource === 'template') {
       applyInstantWhatsappTemplate(rating, language, nextTags);
     }
   }
@@ -296,20 +303,13 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
       .join('') || 'RB';
 
   return (
-    <div className="relative min-h-dvh w-full overflow-x-hidden bg-[#FFFEF7] text-[#0F172A] flex flex-col">
-      {/* Sunshine Yellow Ambient Background */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[640px]">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FFF7B3] via-[#FDF296] to-[#FFFEF7]" />
-        <div className="absolute -left-28 top-32 h-[340px] w-[340px] rounded-full bg-[#EDD600]/35 blur-[100px]" />
-        <div className="absolute -right-28 top-20 h-[340px] w-[340px] rounded-full bg-[#FDE68A]/55 blur-[100px]" />
-      </div>
-
-      {/* Floating Glass Header */}
-      <header className="sticky top-3 z-40 px-3 sm:px-6">
-        <div className={`${glass} mx-auto max-w-5xl rounded-full px-3.5 sm:px-5 py-2.5 flex items-center justify-between gap-3`}>
+    <div className="min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased flex flex-col">
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-40 w-full border-b border-[#E7E4DA] bg-[#FBFAF6]/95 backdrop-blur">
+        <div className="flex w-full items-center justify-between gap-3 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 py-3">
           <div className="flex items-center gap-3 min-w-0">
             {store.logo_url && !logoFailed ? (
-              <div className="w-10 h-10 rounded-2xl border border-[#EFE6B0] bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-xs">
+              <div className="w-10 h-10 rounded-xl border border-[#E7E4DA] bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden shadow-xs">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={store.logo_url}
@@ -320,7 +320,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
               </div>
             ) : (
               <div
-                className="w-10 h-10 rounded-2xl bg-[#EDD600] text-[#0F172A] flex items-center justify-center text-xs font-bold shrink-0 shadow-xs"
+                className="w-10 h-10 rounded-xl bg-[#F5DE4B] text-[#1C1B18] flex items-center justify-center text-xs font-extrabold shrink-0"
                 aria-hidden="true"
               >
                 {storeInitial}
@@ -328,19 +328,19 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
             )}
 
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold tracking-tight text-[#0F172A] truncate">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight text-[#1C1B18] truncate">
                 {store.name}
               </h1>
-              <p className="text-[11px] sm:text-xs text-[#475569] truncate">
+              <p className="text-[11px] sm:text-xs text-[#6B675E] truncate">
                 {store.category}
                 {store.city ? ` · ${store.city}` : ''}
               </p>
             </div>
           </div>
 
-          {/* Pill Language Switcher */}
+          {/* Language Switcher */}
           <div
-            className="inline-flex items-center rounded-full bg-[#FFFBE6] border border-[#EFE6B0] p-1 shrink-0"
+            className="inline-flex items-center rounded-full bg-[#F4F2EA] border border-[#E7E4DA] p-1 shrink-0"
             role="group"
             aria-label="Language"
           >
@@ -351,10 +351,10 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                   key={lang.value}
                   type="button"
                   onClick={() => handleLanguageChange(lang.value)}
-                  className={`rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold transition-all ${
+                  className={`rounded-full px-3 sm:px-4 py-1 text-[11px] sm:text-xs font-semibold transition-all ${
                     active
-                      ? 'bg-[#EDD600] text-[#0F172A] shadow-xs'
-                      : 'text-[#475569] hover:text-[#0F172A]'
+                      ? 'bg-[#1C1B18] text-white shadow-xs'
+                      : 'text-[#6B675E] hover:text-[#1C1B18]'
                   }`}
                 >
                   {lang.label}
@@ -366,18 +366,22 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
       </header>
 
       {/* Main Content */}
-      <main className="relative flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 py-7 sm:py-10 flex flex-col">
-        <div className="flex-1 rounded-[2rem] border border-white/85 bg-white/85 backdrop-blur-xl shadow-[0_24px_60px_-24px_rgba(133,108,0,0.28)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <main className="flex-1 w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 py-7 sm:py-10 flex flex-col">
+        <div className={`flex-1 w-full rounded-2xl border border-[#E7E4DA] bg-white ${cardShadow} overflow-hidden grid grid-cols-1 lg:grid-cols-12`}>
           {/* Left: Star Rating */}
-          <section className="lg:col-span-5 bg-gradient-to-br from-[#FFFCE0] via-[#FFFBEB] to-[#FEF3C7] border-b lg:border-b-0 lg:border-r border-[#EFE6B0] p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
+          <section className="lg:col-span-5 bg-[#F4F2EA] border-b lg:border-b-0 lg:border-r border-[#E7E4DA] p-6 sm:p-8 lg:p-10 xl:p-12 flex flex-col justify-between">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 border border-[#EFE6B0] px-3 py-1 text-[11px] font-semibold text-[#854D0E]">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white border border-[#E7E4DA] py-1 pl-2 pr-3 text-[11px] font-semibold text-[#6B675E]">
+                <span className="flex -space-x-1">
+                  <GoogleIcon className="h-4 w-4 rounded-full bg-white ring-1 ring-white" />
+                  <WhatsAppIcon className="h-4 w-4 rounded-full ring-1 ring-white" />
+                </span>
                 Step 1 · Quick Rating
               </span>
-              <h2 className="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+              <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1C1B18]">
                 How was your experience?
               </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#475569]">
+              <p className="mt-1.5 text-xs sm:text-sm text-[#6B675E]">
                 No sign-in required. Takes less than 15 seconds.
               </p>
 
@@ -397,17 +401,17 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                       aria-checked={isSelected}
                       aria-label={`${starValue} ${starValue === 1 ? 'star' : 'stars'}`}
                       onClick={() => handleSelectStar(starValue)}
-                      className={`min-h-[56px] sm:min-h-[62px] rounded-2xl flex items-center justify-center transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4BE00] ${
+                      className={`min-h-[56px] sm:min-h-[62px] rounded-xl flex items-center justify-center transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1B18] ${
                         isFilled
-                          ? 'bg-white border-2 border-[#EDD600] shadow-sm shadow-[#EDD600]/30'
-                          : 'bg-white/90 border border-[#EFE6B0] hover:border-[#EDD600] hover:bg-white'
+                          ? 'bg-white border-2 border-[#FBBC04] shadow-xs'
+                          : 'bg-white border border-[#E7E4DA] hover:border-[#DAD6C9]'
                       }`}
                     >
                       <Star
                         className={`w-7 h-7 transition-colors ${
                           isFilled
-                            ? 'text-[#CA8A04] fill-[#EDD600]'
-                            : 'text-[#CBD5E1] fill-transparent'
+                            ? 'text-[#FBBC04] fill-[#FBBC04]'
+                            : 'text-[#C9C5B8] fill-transparent'
                         }`}
                       />
                     </button>
@@ -417,17 +421,17 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
 
               <p className="mt-4 text-sm font-semibold min-h-[22px]">
                 {rating !== null ? (
-                  <span className="text-[#854D0E]">
+                  <span className="text-[#1C1B18]">
                     {rating}/5 · {RATING_LABELS[rating]}
                   </span>
                 ) : (
-                  <span className="font-medium text-[#64748B]">Tap a star to continue.</span>
+                  <span className="font-medium text-[#6B675E]">Tap a star to continue.</span>
                 )}
               </p>
             </div>
 
-            <div className="hidden lg:block pt-6 mt-8 border-t border-[#EFE6B0] space-y-2 text-xs text-[#475569]">
-              <p className="font-bold text-[#0F172A] text-sm">How it works</p>
+            <div className="hidden lg:block pt-6 mt-8 border-t border-[#E7E4DA] space-y-2 text-xs text-[#6B675E]">
+              <p className="font-bold text-[#1C1B18] text-sm">How it works</p>
               {isLowRating ? (
                 <>
                   <p>1. Pick any quick issue tags that apply.</p>
@@ -445,31 +449,31 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
           </section>
 
           {/* Right: WhatsApp Care OR Google Review Draft */}
-          <section className="lg:col-span-7 bg-white/95 p-6 sm:p-8 lg:p-10 flex flex-col">
+          <section className="lg:col-span-7 bg-white p-6 sm:p-8 lg:p-10 xl:p-12 flex flex-col">
             {rating === null ? (
               <div className="flex-1 flex flex-col justify-center max-w-lg py-6">
-                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#EDD600] px-3 py-1 text-[11px] font-semibold text-[#0F172A]">
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#F5DE4B] px-3 py-1 text-[11px] font-bold text-[#1C1B18]">
                   <Sparkles className="w-3.5 h-3.5" /> Step 2 · Feedback
                 </span>
-                <h3 className="mt-3 text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A]">
+                <h3 className="mt-3 text-xl sm:text-2xl font-extrabold tracking-tight text-[#1C1B18]">
                   Tap a star{' '}
                   <span className="lg:hidden">above</span>
                   <span className="hidden lg:inline">on the left</span> to share your experience with {store.name}.
                 </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#64748B]">
+                <p className="mt-2.5 text-sm leading-relaxed text-[#6B675E]">
                   4–5 stars prepares an editable Google review draft with store highlights; 1–3 stars lets you message the team privately on WhatsApp.
                 </p>
               </div>
             ) : isLowRating ? (
               <div className="flex-1 flex flex-col w-full">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDD600] px-3 py-1 text-[11px] font-semibold text-[#0F172A]">
-                    <MessageCircle className="w-3.5 h-3.5" /> Step 2 · Direct WhatsApp Care
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E7FFDB] border border-[#25D366]/35 px-3 py-1 text-[11px] font-semibold text-[#008069]">
+                    <WhatsAppIcon className="w-3.5 h-3.5" /> Step 2 · Direct WhatsApp Care
                   </span>
-                  <span className="text-xs font-medium text-[#64748B]">Private to {store.name}</span>
+                  <span className="text-xs font-medium text-[#6B675E]">Private to {store.name}</span>
                 </div>
 
-                <p className="text-sm text-[#475569] mb-3">
+                <p className="text-sm text-[#35332D] mb-3">
                   We want to make this right. Pick any areas to improve and send directly to our team on WhatsApp:
                 </p>
 
@@ -481,10 +485,10 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                         key={tag.id}
                         type="button"
                         onClick={() => handleToggleIssueTag(tag.id)}
-                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-all ${
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
                           active
-                            ? 'bg-[#0F172A] border-[#0F172A] text-white shadow-xs'
-                            : 'bg-[#FFFEF7] border-[#EFE6B0] text-[#475569] hover:border-[#EDD600] hover:text-[#0F172A]'
+                            ? 'bg-[#1C1B18] border-[#1C1B18] text-white'
+                            : 'bg-[#FBFAF6] border-[#DAD6C9] text-[#6B675E] hover:border-[#1C1B18] hover:text-[#1C1B18]'
                         }`}
                       >
                         {tag.labels[language]}
@@ -495,18 +499,18 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
 
                 {isLoading ? (
                   <div
-                    className="flex-1 min-h-[180px] rounded-2xl border border-[#EFE6B0] bg-[#FFFEF7] p-5 space-y-3 animate-pulse"
+                    className="flex-1 min-h-[180px] rounded-xl border border-[#E7E4DA] bg-[#FBFAF6] p-5 space-y-3 animate-pulse"
                     aria-busy="true"
                     aria-label="Drafting feedback with AI"
                   >
-                    <div className="h-4 bg-[#FEF08A] rounded-full w-11/12" />
-                    <div className="h-4 bg-[#FEF08A] rounded-full w-full" />
-                    <div className="h-4 bg-[#FEF08A] rounded-full w-4/5" />
+                    <div className="h-4 bg-[#E7E4DA] rounded-full w-11/12" />
+                    <div className="h-4 bg-[#E7E4DA] rounded-full w-full" />
+                    <div className="h-4 bg-[#E7E4DA] rounded-full w-4/5" />
                   </div>
                 ) : (
                   <>
                     {errorMsg && (
-                      <div className="mb-3 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">
+                      <div className="mb-3 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">
                         {errorMsg}
                       </div>
                     )}
@@ -521,23 +525,22 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                       value={review}
                       onChange={(e) => {
                         setReview(e.target.value);
-                        setHasEditedLowRating(true);
+                        setLowRatingSource('manual');
                         if (whatsappSent) setWhatsappSent(false);
                       }}
                       placeholder="Write what could be improved..."
-                      className="w-full flex-1 min-h-[170px] rounded-2xl border border-[#EFE6B0] bg-[#FFFEF7] px-4 py-3.5 text-sm sm:text-base text-[#0F172A] leading-relaxed focus:bg-white focus:outline-none focus:border-[#D4BE00] focus:ring-2 focus:ring-[#EDD600]/35"
+                      className="w-full flex-1 min-h-[170px] rounded-xl border border-[#DAD6C9] bg-[#FBFAF6] px-4 py-3.5 text-sm sm:text-base text-[#1C1B18] leading-relaxed focus:bg-white focus:outline-none focus:border-[#1C1B18] focus:ring-2 focus:ring-[#F5DE4B]/60"
                     />
 
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B675E]">
                       <span>Instant template ready — edit freely or polish with AI.</span>
-                      {hasEditedLowRating && (
+                      {lowRatingSource !== 'template' && (
                         <button
                           type="button"
                           onClick={() => {
-                            setHasEditedLowRating(false);
                             applyInstantWhatsappTemplate(rating, language, selectedIssueTags);
                           }}
-                          className="text-[#854D0E] font-semibold hover:underline"
+                          className="text-[#1C1B18] font-semibold hover:underline"
                         >
                           Reset template
                         </button>
@@ -547,7 +550,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                 )}
 
                 {!validWhatsappNumber && (
-                  <div className="mt-3 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900">
+                  <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900">
                     This store hasn&apos;t added a WhatsApp number yet. Ask the store owner to add it in their dashboard.
                   </div>
                 )}
@@ -557,7 +560,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                     type="button"
                     disabled={isLoading || !validWhatsappNumber || review.trim().length === 0}
                     onClick={handleSendWhatsapp}
-                    className="flex-1 min-h-[52px] rounded-full bg-[#EDD600] hover:bg-[#DEC800] px-6 py-3 text-sm sm:text-base font-bold text-[#0F172A] shadow-lg shadow-[#EDD600]/30 flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
+                    className="flex-1 min-h-[52px] rounded-lg bg-[#008069] hover:bg-[#006B57] px-6 py-3 text-sm sm:text-base font-semibold text-white flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                   >
                     <MessageCircle className="w-5 h-5" />
                     <span>Send Feedback on WhatsApp</span>
@@ -568,23 +571,23 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                     type="button"
                     disabled={isLoading}
                     onClick={handleRegenerate}
-                    className="min-h-[52px] sm:w-44 rounded-full border border-[#EFE6B0] bg-white hover:border-[#EDD600] px-5 py-3 text-sm font-semibold text-[#0F172A] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                    className="min-h-[52px] sm:w-44 rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-5 py-3 text-sm font-semibold text-[#1C1B18] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                   >
-                    <Sparkles className={`w-4 h-4 text-[#A16207] ${isLoading ? 'animate-pulse' : ''}`} />
+                    <Sparkles className={`w-4 h-4 text-[#1C1B18] ${isLoading ? 'animate-pulse' : ''}`} />
                     <span>Draft with AI</span>
                   </button>
                 </div>
 
                 {whatsappSent && validWhatsappNumber && (
-                  <div className="mt-4 rounded-2xl bg-[#FEF9C3] border border-[#EDD600] px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                  <div className="mt-4 rounded-xl bg-[#E7FFDB] border border-[#25D366]/40 px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-[#1C1B18]">
                       WhatsApp opened with your feedback message. Tap Send in WhatsApp.
                     </p>
                     <a
                       href={buildWhatsappUrl(validWhatsappNumber, review)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-bold underline text-[#854D0E]"
+                      className="inline-flex items-center gap-1 text-xs font-bold underline text-[#008069]"
                     >
                       Open WhatsApp again
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -595,19 +598,19 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
             ) : (
               <div className="flex-1 flex flex-col w-full">
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF9C3] border border-[#EDD600] px-3 py-1 text-[11px] font-semibold text-[#854D0E]">
-                    <Sparkles className="w-3.5 h-3.5 text-[#A16207]" /> Step 2 · Google Review Draft
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF4C4] border border-[#EDD600] px-3 py-1 text-[11px] font-semibold text-[#1C1B18]">
+                    <GoogleIcon className="w-3.5 h-3.5" /> Step 2 · Google Review Draft
                   </span>
-                  <span className="text-xs font-medium text-[#64748B]">Editable before posting</span>
+                  <span className="text-xs font-medium text-[#6B675E]">Editable before posting</span>
                 </div>
 
                 {recommendedKeywords.length > 0 && (
                   <div className="mb-4">
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <p className="text-xs font-semibold text-[#475569]">
+                      <p className="text-xs font-semibold text-[#35332D]">
                         Highlights for {store.name}:
                       </p>
-                      <span className="text-[11px] text-[#64748B]">
+                      <span className="text-[11px] text-[#6B675E]">
                         Tap to include, then Regenerate
                       </span>
                     </div>
@@ -619,10 +622,10 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                             key={kw}
                             type="button"
                             onClick={() => handleToggleKeyword(kw)}
-                            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-all ${
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
                               active
-                                ? 'bg-[#EDD600] border-[#D4BE00] text-[#0F172A] shadow-xs'
-                                : 'bg-[#FFFEF7] border-[#EFE6B0] text-[#64748B] hover:border-[#EDD600] hover:text-[#0F172A]'
+                                ? 'bg-[#F5DE4B] border-[#EDD600] text-[#1C1B18]'
+                                : 'bg-[#FBFAF6] border-[#E7E4DA] text-[#6B675E] hover:border-[#1C1B18] hover:text-[#1C1B18]'
                             }`}
                           >
                             {kw}
@@ -635,19 +638,19 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
 
                 {isLoading ? (
                   <div
-                    className="flex-1 min-h-[200px] rounded-2xl border border-[#EFE6B0] bg-[#FFFEF7] p-5 space-y-3 animate-pulse"
+                    className="flex-1 min-h-[200px] rounded-xl border border-[#E7E4DA] bg-[#FBFAF6] p-5 space-y-3 animate-pulse"
                     aria-busy="true"
                     aria-label="Drafting suggestion"
                   >
-                    <div className="h-4 bg-[#FEF08A] rounded-full w-11/12" />
-                    <div className="h-4 bg-[#FEF08A] rounded-full w-full" />
-                    <div className="h-4 bg-[#FEF08A] rounded-full w-4/5" />
-                    <div className="h-4 bg-[#FEF08A] rounded-full w-2/3" />
+                    <div className="h-4 bg-[#E7E4DA] rounded-full w-11/12" />
+                    <div className="h-4 bg-[#E7E4DA] rounded-full w-full" />
+                    <div className="h-4 bg-[#E7E4DA] rounded-full w-4/5" />
+                    <div className="h-4 bg-[#E7E4DA] rounded-full w-2/3" />
                   </div>
                 ) : (
                   <>
                     {errorMsg && (
-                      <div className="mb-3 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">
+                      <div className="mb-3 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">
                         {errorMsg}
                       </div>
                     )}
@@ -665,10 +668,10 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                         if (copyStatus !== 'idle') setCopyStatus('idle');
                       }}
                       placeholder="Write your experience here..."
-                      className="w-full flex-1 min-h-[180px] rounded-2xl border border-[#EFE6B0] bg-[#FFFEF7] px-4 py-3.5 text-sm sm:text-base text-[#0F172A] leading-relaxed focus:bg-white focus:outline-none focus:border-[#D4BE00] focus:ring-2 focus:ring-[#EDD600]/35"
+                      className="w-full flex-1 min-h-[180px] rounded-xl border border-[#DAD6C9] bg-[#FBFAF6] px-4 py-3.5 text-sm sm:text-base text-[#1C1B18] leading-relaxed focus:bg-white focus:outline-none focus:border-[#1C1B18] focus:ring-2 focus:ring-[#F5DE4B]/60"
                     />
 
-                    <p className="mt-2 text-xs text-[#64748B]">
+                    <p className="mt-2 text-xs text-[#6B675E]">
                       Edit this so it matches your real experience.
                     </p>
                   </>
@@ -679,10 +682,10 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                     type="button"
                     disabled={isLoading || review.trim().length === 0}
                     onClick={handleCopyAndOpenGoogle}
-                    className="flex-1 min-h-[52px] rounded-full bg-[#0F172A] hover:bg-[#1E293B] px-6 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-[#0F172A]/20 flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
+                    className="flex-1 min-h-[52px] rounded-lg bg-[#1C1B18] hover:bg-[#35332D] px-6 py-3 text-sm sm:text-base font-semibold text-white flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                   >
                     {copyStatus === 'copied' ? (
-                      <Check className="w-5 h-5 text-[#EDD600]" />
+                      <Check className="w-5 h-5 text-[#F5DE4B]" />
                     ) : (
                       <Copy className="w-5 h-5" />
                     )}
@@ -694,22 +697,22 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                     type="button"
                     disabled={isLoading}
                     onClick={handleRegenerate}
-                    className="min-h-[52px] sm:w-44 rounded-full border border-[#EFE6B0] bg-white hover:border-[#EDD600] px-5 py-3 text-sm font-semibold text-[#0F172A] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                    className="min-h-[52px] sm:w-44 rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-5 py-3 text-sm font-semibold text-[#1C1B18] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                   >
-                    <RefreshCw className={`w-4 h-4 text-[#A16207] ${isLoading ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-4 h-4 text-[#1C1B18] ${isLoading ? 'animate-spin' : ''}`} />
                     <span>Regenerate</span>
                   </button>
                 </div>
 
                 {copyStatus === 'fallback' && (
-                  <p className="mt-3 text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5">
+                  <p className="mt-3 text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
                     Press and hold the text above to copy it manually.
                   </p>
                 )}
 
                 {showPostHint && (
-                  <div className="mt-4 rounded-2xl bg-[#FEF9C3] border border-[#EDD600] px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                  <div className="mt-4 rounded-xl bg-[#FBF4C4] border border-[#EDD600] px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-[#1C1B18]">
                       {copyStatus === 'copied'
                         ? 'Copied! Paste your review on Google and tap Post.'
                         : 'Paste your review on Google and tap Post.'}
@@ -718,7 +721,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                       href={googleReviewUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-bold underline text-[#854D0E]"
+                      className="inline-flex items-center gap-1 text-xs font-bold underline text-[#1C1B18]"
                     >
                       Open Google review page
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -731,8 +734,8 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
         </div>
       </main>
 
-      <footer className="relative border-t border-[#EFE6B0] bg-white px-5 sm:px-12 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
-        <span className="font-bold text-[#0F172A]">{store.name}</span>
+      <footer className="w-full border-t border-[#E7E4DA] bg-[#FBFAF6] px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B675E]">
+        <span className="font-bold text-[#1C1B18]">{store.name}</span>
         <span>
           {isLowRating
             ? 'Direct private feedback via WhatsApp.'

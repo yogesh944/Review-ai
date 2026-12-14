@@ -99,7 +99,7 @@ export async function POST(request: Request) {
     let finalDraft: string | null = null;
     let lastAngle: string | undefined;
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const { angle, seed } = pickAngleAndSeed(store.category, lastAngle);
       lastAngle = angle;
 
@@ -134,12 +134,14 @@ export async function POST(request: Request) {
       const check = validateReviewText(candidate, {
         keywords: isLowRating ? [] : activeKeywords,
         recentSuggestions: isLowRating ? [] : recentSuggestions,
+        language,
       });
 
       if (check.valid) {
         finalDraft = candidate.trim();
         break;
       }
+      console.warn(`Draft rejected on attempt ${attempt + 1} (${check.reason}) for language=${language}`);
     }
 
     if (!finalDraft) {

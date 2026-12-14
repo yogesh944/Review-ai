@@ -7,9 +7,12 @@ import {
 import type {
   ActivityEvent,
   BrandProfile,
+  BrandUsageTotals,
+  DailyUsagePoint,
   EventType,
   Store,
   StoreWithStats,
+  SuperAdminBrandDetail,
   SuperAdminBrandRow,
   SuperAdminBreakdownItem,
   SuperAdminSnapshot,
@@ -484,6 +487,156 @@ export async function getSuperAdminSnapshot(): Promise<SuperAdminSnapshot> {
     unassignedStores,
     categoryBreakdown: buildBreakdown(categorySources, 'Uncategorized'),
     locationBreakdown: buildBreakdown(locationSources, 'Location not set'),
+    recentEvents,
+  };
+}
+
+/**
+ * Aggregates raw store events into a continuous UTC day series (oldest to newest) plus all-time totals.
+ */
+export function buildDailyUsageSeries(
+  events: Array<{ type: EventType; created_at: string }>,
+  days = 14,
+  now = new Date()
+): { totals: BrandUsageTotals; daily: DailyUsagePoint[] } {
+  const totals: BrandUsageTotals = {
+    scans: 0,
+    suggestions: 0,
+    copies: 0,
+    whatsapp: 0,
+  };
+
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const bucketMap = new Map<string, DailyUsagePoint>();
+  const daily: DailyUsagePoint[] = [];
+
+  for (let offset = days - 1; offset >= 0; offset -= 1) {
+    const dayDate = new Date(todayUtc - offset * 24 * 60 * 60 * 1000);
+    const key = dayDate.toISOString().slice(0, 10);
+    const label = dayDate.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+    const point: DailyUsagePoint = {
+      date: key,
+      label,
+      scans: 0,
+      suggestions: 0,
+      copies: 0,
+      whatsapp: 0,
+    };
+    bucketMap.set(key, point);
+    daily.push(point);
+  }
+
+  for (const ev of events) {
+    if (ev.type === 'scan') totals.scans += 1;
+    else if (ev.type === 'suggest') totals.suggestions += 1;
+    else if (ev.type === 'copy') totals.copies += 1;
+    else if (ev.type === 'whatsapp') totals.whatsapp += 1;
+
+    const parsed = new Date(ev.created_at);
+    if (Number.isNaN(parsed.getTime())) continue;
+    const key = parsed.toISOString().slice(0, 10);
+    const bucket = bucketMap.get(key);
+    if (!bucket) continue;
+
+    if (ev.type === 'scan') bucket.scans += 1;
+    else if (ev.type === 'suggest') bucket.suggestions += 1;
+    else if (ev.type === 'copy') bucket.copies += 1;
+    else if (ev.type === 'whatsapp') bucket.whatsapp += 1;
+  }
+
+  return { totals, daily };
+}
+
+/**
+ * Loads full profile, store stats, 14-day usage chart, and 25 recent store events for a single brand account.
+ */
+export async function getSuperAdminBrandDetail(
+  profileId: string
+): Promise<SuperAdminBrandDetail | null> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: profileData, error: profileError } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', profileId)
+    .maybeSingle();
+
+  if (profileError) {
+    throw new Error(`Failed to load brand profile: ${profileError.message}`);
+  }
+  if (!profileData) {
+    return null;
+  }
+
+  const profile = profileData as BrandProfile;
+
+  const { data: storeData, error: storeError } = await supabase
+    .from('stores')
+    .select('*')
+    .eq('owner_id', profileId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (storeError) {
+    throw new Error(`Failed to load brand store: ${storeError.message}`);
+  }
+
+  if (!storeData) {
+    return {
+      profile,
+      store: null,
+      totals: { scans: 0, suggestions: 0, copies: 0, whatsapp: 0 },
+      dailyUsage14d: buildDailyUsageSeries([], 14).daily,
+      recentEvents: [],
+    };
+  }
+
+  const rawStore = storeData as Store;
+  const storesById = new Map([[rawStore.id, { name: rawStore.name, slug: rawStore.slug }]]);
+
+  const allStoreEvents: Array<{ type: EventType; created_at: string }> = [];
+  const loadAllEvents = async () => {
+    const pageSize = 1000;
+    for (let from = 0; ; from += pageSize) {
+      const { data, error } = await supabase
+        .from('events')
+        .select('type, created_at')
+        .eq('store_id', rawStore.id)
+        .range(from, from + pageSize - 1);
+
+      if (error) {
+        throw new Error(`Failed to load store usage history: ${error.message}`);
+      }
+      if (!data || data.length === 0) break;
+      for (const row of data) {
+        allStoreEvents.push({
+          type: row.type as EventType,
+          created_at: row.created_at as string,
+        });
+      }
+      if (data.length < pageSize) break;
+    }
+  };
+
+  const [statsMap, recentEvents] = await Promise.all([
+    computeStoreStatsMap([rawStore], [rawStore.id]),
+    listRecentEventsForStores([rawStore.id], 25, storesById),
+    loadAllEvents(),
+  ]);
+
+  const [store] = attachStats([rawStore], statsMap);
+  const { totals, daily } = buildDailyUsageSeries(allStoreEvents, 14);
+
+  return {
+    profile,
+    store,
+    totals,
+    dailyUsage14d: daily,
     recentEvents,
   };
 }

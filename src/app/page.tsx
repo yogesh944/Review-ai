@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { Plus_Jakarta_Sans } from 'next/font/google';
-import { ArrowRight, Languages, MessageCircle, QrCode, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Languages, PenLine, QrCode, ShieldCheck, Check } from 'lucide-react';
 import { BizReviewsLogo } from '@/components/BizReviewsLogo';
+import { GoogleIcon, GoogleReviewCard, QrStandee, WhatsAppChatCard, WhatsAppIcon } from '@/components/BrandIcons';
+import { SiteFooter } from '@/components/SiteFooter';
 import { getAuthenticatedSessionContext } from '@/lib/auth';
 import ProductDemo from './r/[slug]/product-demo';
 
@@ -9,187 +11,187 @@ export const dynamic = 'force-dynamic';
 
 const font = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap' });
 
-const glass =
-  'border border-white/75 bg-white/65 backdrop-blur-xl shadow-[0_18px_50px_-24px_rgba(133,108,0,0.28)]';
-
 const FEATURES = [
-  { icon: QrCode, title: 'Branded QR standee', text: 'Design a standee that matches your brand and links to your store page.' },
-  { icon: Sparkles, title: 'AI review drafts', text: 'Keyword-tailored suggestions that customers can edit before posting.' },
-  { icon: Languages, title: 'Three languages', text: 'English, Hindi and Hinglish, so customers write the way they speak.' },
-  { icon: MessageCircle, title: 'WhatsApp care', text: '1–3★ issues reach you privately with tags and instant reply templates.' },
-];
+  { icon: QrCode, title: 'Branded QR standee', text: 'A counter standee in your colours that opens your store page when scanned.' },
+  { icon: PenLine, title: 'Review drafts, written for you', text: 'Suggestions that use your keywords. Customers edit them before posting.' },
+  { icon: Languages, title: 'English, Hindi, Hinglish', text: 'Customers write the way they actually speak.' },
+  { icon: 'whatsapp', title: 'Private WhatsApp care', text: '1–3★ feedback reaches you directly, with issue tags and ready reply templates.' },
+] as const;
 
 const STEPS = [
-  { n: '01', title: 'Create your brand desk', text: 'Self-register in seconds with Google or email and set up your store QR.' },
-  { n: '02', title: '1–3★ WhatsApp care', text: 'Lower ratings go straight to your store WhatsApp with issue tags.' },
-  { n: '03', title: '4–5★ Google reviews', text: 'AI weaves your brand keywords into a draft for one-tap copy to Google.' },
-];
+  { n: '1', title: 'Create your brand desk', text: 'Sign up with Google or email and set up your store QR in a couple of minutes.' },
+  { n: '2', title: 'Low ratings go to WhatsApp', text: '1–3★ customers message your store privately, with the issue already tagged.' },
+  { n: '3', title: 'Happy ratings go to Google', text: '4–5★ customers get a draft with your keywords, ready to copy and post.' },
+] as const;
 
-const styles = `
-html { scroll-behavior: smooth; }
-@keyframes rh-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes rh-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-@keyframes rh-scan { 0%,100% { top: 12px; } 50% { top: calc(100% - 14px); } }
-@keyframes rh-blink { 50% { opacity: 0; } }
-.rh-rise { animation: rh-rise .7s cubic-bezier(.2,.7,.2,1) both; }
-.rh-float { animation: rh-float 6s ease-in-out infinite; }
-.rh-scan { animation: rh-scan 2.8s ease-in-out infinite; }
-.rh-caret { animation: rh-blink 1s step-end infinite; }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .rh-rise,.rh-float,.rh-scan,.rh-caret { animation: none; }
-}
-`;
+const button =
+  'inline-flex items-center justify-center gap-2 rounded-lg bg-[#1C1B18] font-semibold text-white transition-colors hover:bg-[#35332D]';
+const ghost =
+  'inline-flex items-center justify-center gap-2 rounded-lg border border-[#DAD6C9] bg-white font-semibold text-[#1C1B18] transition-colors hover:bg-[#F3F1E8]';
+const pageContainer = 'w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20';
 
 export default async function HomePage() {
   const session = await getAuthenticatedSessionContext().catch(() => null);
   const primaryHref = session ? '/admin' : '/signup';
   const primaryLabel = session ? 'Open Brand Dashboard' : 'Register your brand free';
-  const darkButton =
-    'inline-flex items-center gap-2 rounded-full bg-[#0F172A] text-white font-semibold shadow-lg shadow-[#0F172A]/20 transition-all hover:-translate-y-0.5 hover:bg-[#1E293B]';
 
   return (
-    <div className={`${font.className} relative min-h-dvh w-full overflow-x-hidden bg-[#FFFEF7] text-[#0F172A]`}>
-      <style dangerouslySetInnerHTML={{ __html: styles }} />
-
-      {/* Soft sunshine yellow background */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[1150px]">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FFF7B3] via-[#FDF296] to-[#FFFEF7]" />
-        <div className="absolute -left-40 top-[420px] h-[520px] w-[520px] rounded-full bg-[#EDD600]/35 blur-[110px]" />
-        <div className="absolute -right-40 top-[300px] h-[520px] w-[520px] rounded-full bg-[#FDE68A]/55 blur-[110px]" />
-        <div className="absolute left-1/2 top-20 h-[380px] w-[620px] -translate-x-1/2 rounded-full bg-white/70 blur-[90px]" />
-        <div className="absolute left-[8%] top-60 h-20 w-20 rounded-2xl bg-white/35" />
-        <div className="absolute right-[11%] top-44 h-16 w-16 rounded-2xl bg-white/35" />
-        <div className="absolute right-[5%] top-64 h-20 w-20 rounded-2xl bg-white/25" />
-      </div>
-
-      {/* Floating navbar */}
-      <header className="sticky top-3 z-50 px-3 sm:px-6">
-        <nav className={`${glass} mx-auto flex h-16 max-w-5xl items-center justify-between rounded-full pl-3 sm:pl-3.5 pr-2.5`}>
+    <div id="top" className={`${font.className} min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased`}>
+      {/* Navbar */}
+      <header className="sticky top-0 z-50 w-full border-b border-[#E7E4DA] bg-[#FBFAF6]/95 backdrop-blur">
+        <nav className={`${pageContainer} flex h-16 items-center justify-between`}>
           <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
             <BizReviewsLogo size="md" />
           </Link>
 
-          <div className="hidden items-center gap-8 text-sm font-medium text-[#475569] md:flex">
-            <a href="#demo" className="hover:text-[#854D0E]">Live demo</a>
-            <a href="#features" className="hover:text-[#854D0E]">Features</a>
-            <a href="#how" className="hover:text-[#854D0E]">How it works</a>
+          <div className="hidden items-center gap-8 text-sm font-medium text-[#6B675E] md:flex">
+            <a href="#demo" className="hover:text-[#1C1B18]">Live demo</a>
+            <a href="#features" className="hover:text-[#1C1B18]">Features</a>
+            <a href="#how" className="hover:text-[#1C1B18]">How it works</a>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             {session ? (
               <>
                 {session.isSuperAdmin && (
-                  <Link href="/super-admin" aria-label="Super Admin" className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF9C3] border border-[#EDD600] px-3 py-2 text-sm font-semibold text-[#0F172A]">
+                  <Link href="/super-admin" aria-label="Super Admin" className={`${ghost} px-3 py-2 text-sm`}>
                     <ShieldCheck className="h-4 w-4" />
                     <span className="hidden sm:inline">Super Admin</span>
                   </Link>
                 )}
-                <Link href="/admin" className={`${darkButton} px-4 py-2.5 text-sm`}>Dashboard</Link>
+                <Link href="/admin" className={`${button} px-4 py-2 text-sm`}>Dashboard</Link>
               </>
             ) : (
               <>
-                <Link href="/login" className="rounded-full px-3 sm:px-4 py-2.5 text-sm font-semibold hover:bg-white/80">Sign in</Link>
-                <Link href="/signup" className={`${darkButton} px-4 py-2.5 text-sm`}>Get started</Link>
+                <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold hover:bg-[#F0EEE5]">Sign in</Link>
+                <Link href="/signup" className={`${button} px-4 py-2 text-sm`}>Get started</Link>
               </>
             )}
           </div>
         </nav>
       </header>
 
-      <main className="relative">
+      <main className="w-full">
         {/* Hero */}
-        <section className="rh-rise mx-auto max-w-4xl px-5 pt-20 sm:pt-28 text-center">
-          <p className={`${glass} inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-[#854D0E]`}>
-            <Sparkles className="h-3.5 w-3.5 text-[#A16207]" /> QR Review Studio · Multi-Brand Platform
-          </p>
-          <h1 className="mt-6 text-4xl sm:text-6xl font-bold leading-[1.1] tracking-tight">
-            Turn a quick store scan into an honest Google review
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-[#475569]">
-            Design your branded QR standee, help 4–5★ customers draft a Google review, and hear about 1–3★ issues privately on WhatsApp.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href={primaryHref} className={`${darkButton} px-7 py-3.5 text-sm`}>
-              {primaryLabel} <ArrowRight className="h-4 w-4" />
-            </Link>
-            {!session && (
-              <Link href="/login" className={`${glass} rounded-full px-6 py-3.5 text-sm font-semibold hover:bg-white`}>
-                Sign in with Google or Email
+        <section className={`${pageContainer} grid items-center gap-12 pb-20 pt-14 sm:pt-20 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12 xl:gap-16`}>
+          <div>
+            <p className="inline-flex items-center gap-2.5 rounded-full border border-[#E7E4DA] bg-white py-1.5 pl-2.5 pr-4 text-xs font-semibold text-[#6B675E]">
+              <span className="flex -space-x-1.5">
+                <GoogleIcon className="h-5 w-5 rounded-full bg-white p-0.5 ring-2 ring-white" />
+                <WhatsAppIcon className="h-5 w-5 rounded-full ring-2 ring-white" />
+              </span>
+              Google reviews and WhatsApp feedback, from one QR
+            </p>
+
+            <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.5rem] xl:text-[3.85rem]">
+              Turn a quick store scan into an{' '}
+              <span className="bg-[linear-gradient(transparent_62%,#F5DE4B_62%)]">honest Google review</span>
+            </h1>
+
+            <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#6B675E] sm:text-lg">
+              Put a branded QR on your counter. Happy customers get a review draft to post on Google. Unhappy ones
+              message you privately on WhatsApp, before it becomes a public 1★.
+            </p>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href={primaryHref} className={`${button} px-6 py-3.5 text-sm`}>
+                {primaryLabel} <ArrowRight className="h-4 w-4" />
               </Link>
-            )}
+              {!session && (
+                <Link href="/login" className={`${ghost} px-6 py-3.5 text-sm`}>
+                  <GoogleIcon className="h-4 w-4" /> Sign in with Google
+                </Link>
+              )}
+            </div>
+
+            <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#6B675E]">
+              {['Free to start', 'Customers don’t need an app', 'You review nothing for them'].map((t) => (
+                <li key={t} className="inline-flex items-center gap-1.5">
+                  <Check className="h-4 w-4 text-[#1E8E4E]" strokeWidth={2.5} /> {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Hero visual: standee + the two outcomes */}
+          <div aria-hidden="true" className="relative h-[580px] sm:h-[610px] w-full max-w-[38rem] justify-self-center lg:max-w-none">
+            <QrStandee className="absolute left-0 top-6 w-[14rem] sm:w-[15.5rem] xl:w-[17rem] -rotate-3" />
+            <GoogleReviewCard className="absolute right-0 top-0 hidden w-[15rem] sm:block sm:w-[16rem] xl:w-[18rem] rotate-[1.5deg]" />
+            <WhatsAppChatCard className="absolute bottom-0 right-0 w-[17.5rem] sm:w-[19rem] xl:w-[21.5rem] -rotate-1" />
           </div>
         </section>
 
-        {/* Product demo with floating glass cards */}
-        <section id="demo" className="relative mx-auto mt-14 max-w-6xl scroll-mt-24 px-3 sm:px-6">
-          <ProductDemo />
-          <div aria-hidden="true" className={`${glass} rh-float absolute left-0 top-52 z-10 hidden rounded-2xl p-4 xl:block`}>
-            <div className="flex gap-0.5">
-              {[1, 2, 3, 4, 5].map((n) => <Star key={n} className="h-4 w-4 fill-[#FBBF24] text-[#FBBF24]" />)}
-            </div>
-            <p className="mt-2 text-xs font-bold">Draft ready to edit</p>
-            <p className="text-[11px] text-[#64748B]">Example notification</p>
-          </div>
-          <div aria-hidden="true" className={`${glass} rh-float absolute bottom-16 right-0 z-10 hidden items-center gap-3 rounded-2xl p-4 xl:flex`} style={{ animationDelay: '-3s' }}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EDD600] text-[#0F172A]">
-              <MessageCircle className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-xs font-bold">New private feedback</p>
-              <p className="text-[11px] text-[#64748B]">Example notification</p>
+        {/* Live demo */}
+        <section id="demo" className="w-full scroll-mt-20 border-y border-[#E7E4DA] bg-[#F4F2EA]">
+          <div className={`${pageContainer} py-20`}>
+            <h2 className="text-center text-3xl font-extrabold tracking-tight sm:text-4xl">See what your customers see</h2>
+            <p className="mx-auto mt-3 max-w-xl text-center text-[#6B675E]">Try the scan flow below. Nothing is posted anywhere.</p>
+            <div className="mt-10 w-full">
+              <ProductDemo fullWidth />
             </div>
           </div>
         </section>
 
         {/* Features */}
-        <section id="features" className="mx-auto max-w-5xl scroll-mt-24 px-5 pt-28">
-          <h2 className="text-center text-3xl sm:text-4xl font-bold tracking-tight">Everything your counter needs</h2>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
+        <section id="features" className={`${pageContainer} scroll-mt-20 py-24`}>
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Everything your counter needs</h2>
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="relative overflow-hidden rounded-3xl border border-[#EFE6B0] bg-gradient-to-br from-white to-[#FFFBE6] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#EDD600]/20">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EDD600] text-[#0F172A]">
-                  <Icon className="h-5 w-5" />
+              <div key={title} className="flex flex-col gap-4 rounded-2xl border border-[#E7E4DA] bg-white p-6">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E7E4DA] bg-[#FBFAF6]">
+                  {Icon === 'whatsapp' ? <WhatsAppIcon className="h-6 w-6" /> : <Icon className="h-5 w-5" strokeWidth={1.75} />}
                 </span>
-                <h3 className="mt-5 text-lg font-bold">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#64748B]">{text}</p>
+                <div>
+                  <h3 className="text-lg font-bold">{title}</h3>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-[#6B675E]">{text}</p>
+                </div>
               </div>
             ))}
           </div>
         </section>
 
         {/* How it works */}
-        <section id="how" className="mx-auto max-w-5xl scroll-mt-24 px-5 pt-28">
-          <h2 className="text-center text-3xl sm:text-4xl font-bold tracking-tight">Set up in three steps</h2>
-          <ol className="mt-10 grid gap-5 md:grid-cols-3">
-            {STEPS.map((s) => (
-              <li key={s.n} className="rounded-3xl border border-[#EFE6B0] bg-white p-7">
-                <span className="text-sm font-bold text-[#A16207]">{s.n}</span>
-                <h3 className="mt-3 text-base font-bold">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#64748B]">{s.text}</p>
-              </li>
-            ))}
-          </ol>
+        <section id="how" className="w-full scroll-mt-20 border-t border-[#E7E4DA] bg-white">
+          <div className={`${pageContainer} py-24`}>
+            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Set up in three steps</h2>
+            <ol className="mt-12 grid gap-8 md:grid-cols-3 lg:gap-12">
+              {STEPS.map((s) => (
+                <li key={s.n} className="rounded-2xl border border-[#E7E4DA] bg-[#FBFAF6]/60 p-7">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F5DE4B] text-sm font-extrabold">{s.n}</span>
+                  <h3 className="mt-4 flex items-center gap-2 text-lg font-bold">
+                    {s.n === '2' && <WhatsAppIcon className="h-5 w-5" />}
+                    {s.n === '3' && <GoogleIcon className="h-5 w-5" />}
+                    {s.title}
+                  </h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-[#6B675E]">{s.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         {/* Closing call to action */}
-        <section className="mx-auto max-w-5xl px-5 py-28">
-          <div className="rounded-[2rem] bg-gradient-to-br from-[#FFF066] via-[#FEF9C3] to-[#FDE68A] px-6 py-16 text-center">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Put your first QR on the counter</h2>
-            <Link href={primaryHref} className={`${darkButton} mt-8 px-7 py-3.5 text-sm`}>
+        <section className={`${pageContainer} py-24`}>
+          <div className="flex w-full flex-col items-start justify-between gap-8 rounded-2xl bg-[#1C1B18] px-8 py-12 text-white md:flex-row md:items-center md:px-14">
+            <div className="max-w-2xl">
+              <h2 className="text-3xl font-extrabold tracking-tight">Put your first QR on the counter</h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#B9B5A8]">
+                No sign-in for customers. Nothing is posted automatically: every review is read, edited and posted by the customer.
+              </p>
+            </div>
+            <Link href={primaryHref} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#F5DE4B] px-6 py-3.5 text-sm font-bold text-[#1C1B18] transition-colors hover:bg-[#EDD600]">
               {primaryLabel} <ArrowRight className="h-4 w-4" />
             </Link>
-            <p className="mx-auto mt-6 max-w-md text-xs leading-relaxed text-[#475569]">
-              No sign-in required for customers. No automated posting: customers review, edit and post every review themselves.
-            </p>
           </div>
         </section>
       </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFE6B0] bg-white px-5 sm:px-12 py-4 text-xs text-[#64748B]">
-        <BizReviewsLogo size="sm" />
-        <span>Self-serve QR review platform for local &amp; growing brands</span>
-      </footer>
+      <SiteFooter
+        isSignedIn={Boolean(session)}
+        isSuperAdmin={Boolean(session?.isSuperAdmin)}
+        primaryHref={primaryHref}
+        primaryLabel={primaryLabel}
+      />
     </div>
   );
 }

@@ -3,8 +3,9 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { BizReviewsLogo } from '@/components/BizReviewsLogo';
+import { GoogleIcon, WhatsAppIcon } from '@/components/BrandIcons';
 import { BRAND_CATEGORY_PRESETS } from '@/lib/constants';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
@@ -21,37 +22,11 @@ const ERROR_MESSAGES: Record<string, string> = {
     'Signed in, but could not initialize your brand profile. Verify SUPABASE_SERVICE_ROLE_KEY and database schema setup.',
 };
 
-const glass =
-  'border border-white/75 bg-white/70 backdrop-blur-xl shadow-[0_18px_50px_-22px_rgba(133,108,0,0.28)]';
-
 const inputClass =
-  'w-full rounded-2xl border border-[#EFE6B0] bg-[#FFFEF7] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:bg-white focus:outline-none focus:border-[#D4BE00] focus:ring-2 focus:ring-[#EDD600]/35';
+  'w-full rounded-lg border border-[#DAD6C9] bg-white px-3.5 py-2.5 text-sm text-[#1C1B18] placeholder:text-[#8A867B] transition-colors focus:outline-none focus:border-[#1C1B18] focus:ring-2 focus:ring-[#F5DE4B]/60';
 
-const darkPillButton =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold shadow-lg shadow-[#0F172A]/20 transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0';
-
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.3 0 6.08-1.09 8.105-2.96l-3.88-3.05c-1.08.72-2.46 1.15-4.225 1.15-3.25 0-6-2.19-6.985-5.14H1.01v3.15C3.02 21.14 7.185 24 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.015 14a7.17 7.17 0 0 1 0-4.58V6.27H1.01a11.98 11.98 0 0 0 0 10.88l4.005-3.15Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.605 1.8l3.45-3.45C17.95 1.19 15.2 0 12 0 7.185 0 3.02 2.86 1.01 6.27l4.005 3.15C6 6.94 8.75 4.75 12 4.75Z"
-      />
-    </svg>
-  );
-}
+const darkButton =
+  'inline-flex items-center justify-center gap-2 rounded-lg bg-[#1C1B18] hover:bg-[#35332D] text-white font-semibold transition-colors disabled:opacity-50';
 
 export default function AuthCard({
   initialMode,
@@ -174,81 +149,77 @@ export default function AuthCard({
   }
 
   return (
-    <div className="relative min-h-dvh w-full overflow-x-hidden bg-[#FFFEF7] text-[#0F172A] flex flex-col">
-      {/* Sunshine Yellow Ambient Background */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[760px]">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FFF7B3] via-[#FDF296] to-[#FFFEF7]" />
-        <div className="absolute -left-36 top-44 h-[420px] w-[420px] rounded-full bg-[#EDD600]/35 blur-[110px]" />
-        <div className="absolute -right-36 top-28 h-[420px] w-[420px] rounded-full bg-[#FDE68A]/55 blur-[110px]" />
-      </div>
-
-      {/* Floating Glass Navbar */}
-      <header className="sticky top-3 z-50 px-3 sm:px-6">
-        <nav className={`${glass} mx-auto flex h-16 max-w-5xl items-center justify-between rounded-full pl-3 sm:pl-3.5 pr-3`}>
+    <div className="min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased flex flex-col">
+      {/* Sticky Navbar */}
+      <header className="sticky top-0 z-50 w-full border-b border-[#E7E4DA] bg-[#FBFAF6]/95 backdrop-blur">
+        <nav className="flex h-16 w-full items-center justify-between px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
             <BizReviewsLogo size="md" />
           </Link>
           <Link
             href="/"
-            className="rounded-full bg-white/85 hover:bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
+            className="rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-4 py-2 text-xs sm:text-sm font-semibold text-[#1C1B18] transition-colors"
           >
             Back to home
           </Link>
         </nav>
       </header>
 
-      <main className="relative flex-1 flex items-center justify-center px-4 sm:px-6 py-10 sm:py-14">
-        <div className="w-full max-w-5xl rounded-[2rem] border border-white/85 bg-white/80 backdrop-blur-xl shadow-[0_24px_60px_-24px_rgba(133,108,0,0.28)] overflow-hidden grid lg:grid-cols-12">
-          {/* Left Yellow Showcase Panel */}
-          <section className="lg:col-span-5 bg-gradient-to-br from-[#FFF7B8]/95 via-[#FFFBEB]/95 to-[#FEF3C7]/90 border-b lg:border-b-0 lg:border-r border-[#EFE6B0] p-7 sm:p-10 flex flex-col justify-between">
+      <main className="flex-1 flex items-center w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 py-10 sm:py-14">
+        <div className="w-full rounded-2xl border border-[#E7E4DA] bg-white shadow-[0_1px_2px_rgba(28,27,24,0.06),0_18px_36px_-20px_rgba(28,27,24,0.22)] overflow-hidden grid lg:grid-cols-12">
+          {/* Left Editorial Showcase Panel */}
+          <section className="lg:col-span-5 bg-[#F4F2EA] border-b lg:border-b-0 lg:border-r border-[#E7E4DA] p-7 sm:p-10 xl:p-12 flex flex-col justify-between">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-[#EFE6B0] px-3.5 py-1 text-xs font-semibold text-[#854D0E]">
-                <Sparkles className="w-3.5 h-3.5 text-[#A16207]" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E7E4DA] bg-white py-1.5 pl-2.5 pr-3.5 text-xs font-semibold text-[#6B675E]">
+                <span className="flex -space-x-1">
+                  <GoogleIcon className="h-4 w-4 rounded-full bg-white ring-2 ring-white" />
+                  <WhatsAppIcon className="h-4 w-4 rounded-full ring-2 ring-white" />
+                </span>
                 {mode === 'signup' ? 'Brand Self-Serve' : 'Brand Workspace'}
               </span>
-              <h1 className="mt-5 text-3xl sm:text-4xl font-bold tracking-tight leading-[1.12] text-[#0F172A]">
+              <h1 className="mt-5 text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.1] text-[#1C1B18]">
                 {mode === 'signup'
                   ? 'Launch your QR review desk in 60 seconds'
                   : mode === 'forgot'
                     ? 'Reset your password'
                     : 'Welcome back'}
               </h1>
-              <p className="mt-3 text-sm sm:text-base text-[#475569] leading-relaxed">
+              <p className="mt-3 text-sm sm:text-base text-[#6B675E] leading-relaxed">
                 Sign in with Google or your business email to unlock your custom review link, branded QR standee studio, keyword AI drafts, and private WhatsApp feedback care.
               </p>
 
-              <ul className="mt-7 space-y-3 text-sm text-[#0F172A]">
+              <ul className="mt-7 space-y-3 text-sm text-[#1C1B18]">
                 <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EDD600] text-[#0F172A]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F5DE4B] text-[#1C1B18]">
+                    <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
                   </span>
                   <span>Private store dashboard isolated strictly to your brand</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EDD600] text-[#0F172A]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F5DE4B] text-[#1C1B18]">
+                    <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
                   </span>
                   <span>1 store review link + full-art logo QR Standee Studio</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EDD600] text-[#0F172A]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F5DE4B] text-[#1C1B18]">
+                    <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
                   </span>
                   <span>Live scan, AI draft, Google copy &amp; WhatsApp analytics</span>
                 </li>
               </ul>
             </div>
 
-            <p className="hidden lg:block text-xs text-[#64748B] mt-8">
+            <p className="hidden lg:block text-xs text-[#6B675E] mt-8">
               Protected by Supabase Auth (Google OAuth PKCE &amp; encrypted HttpOnly sessions).
             </p>
           </section>
 
           {/* Right Form Panel */}
-          <section className="lg:col-span-7 bg-white/95 p-7 sm:p-10 flex flex-col justify-center">
+          <section className="lg:col-span-7 bg-white p-7 sm:p-10 xl:p-12 flex flex-col justify-center">
             <div className="w-full max-w-md mx-auto">
               {!authConfigured && (
-                <div className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
                   <p className="font-semibold">Supabase Auth key required</p>
                   <p className="mt-1">
                     Add <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in <code className="font-mono">.env.local</code> and Vercel to activate Google and Email login.
@@ -257,14 +228,14 @@ export default function AuthCard({
               )}
 
               {mode !== 'forgot' && (
-                <div className="inline-flex rounded-full border border-[#EFE6B0] bg-[#FFFBE6] p-1 mb-6">
+                <div className="inline-flex rounded-lg border border-[#E7E4DA] bg-[#F4F2EA] p-1 mb-6">
                   <button
                     type="button"
                     onClick={() => switchMode('login')}
-                    className={`rounded-full px-5 py-1.5 text-sm font-semibold transition-all ${
+                    className={`rounded-md px-5 py-1.5 text-sm font-semibold transition-all ${
                       mode === 'login'
-                        ? 'bg-[#EDD600] text-[#0F172A] shadow-xs'
-                        : 'text-[#475569] hover:text-[#0F172A]'
+                        ? 'bg-white text-[#1C1B18] shadow-xs'
+                        : 'text-[#6B675E] hover:text-[#1C1B18]'
                     }`}
                   >
                     Sign in
@@ -272,10 +243,10 @@ export default function AuthCard({
                   <button
                     type="button"
                     onClick={() => switchMode('signup')}
-                    className={`rounded-full px-5 py-1.5 text-sm font-semibold transition-all ${
+                    className={`rounded-md px-5 py-1.5 text-sm font-semibold transition-all ${
                       mode === 'signup'
-                        ? 'bg-[#EDD600] text-[#0F172A] shadow-xs'
-                        : 'text-[#475569] hover:text-[#0F172A]'
+                        ? 'bg-white text-[#1C1B18] shadow-xs'
+                        : 'text-[#6B675E] hover:text-[#1C1B18]'
                     }`}
                   >
                     Create brand account
@@ -283,14 +254,14 @@ export default function AuthCard({
                 </div>
               )}
 
-              <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
+              <h2 className="text-xl font-extrabold tracking-tight text-[#1C1B18]">
                 {mode === 'signup'
                   ? 'Create your brand account'
                   : mode === 'forgot'
                     ? 'Forgot your password?'
                     : 'Sign in to your dashboard'}
               </h2>
-              <p className="mt-1 text-sm text-[#64748B]">
+              <p className="mt-1 text-sm text-[#6B675E]">
                 {mode === 'forgot'
                   ? 'Enter your email and we will send you a password reset link.'
                   : 'Continue with Gmail or register directly with your business email.'}
@@ -307,18 +278,18 @@ export default function AuthCard({
                         setError(ERROR_MESSAGES.auth_not_configured);
                       }
                     }}
-                    className="mt-5 w-full inline-flex items-center justify-center gap-2.5 rounded-full border border-[#EFE6B0] bg-white hover:bg-[#FFFEF7] hover:border-[#EDD600] px-4 py-3 text-sm font-semibold text-[#0F172A] shadow-xs transition-all"
+                    className="mt-5 w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-4 py-3 text-sm font-semibold text-[#1C1B18] transition-colors"
                   >
-                    <GoogleIcon />
+                    <GoogleIcon className="w-4 h-4 shrink-0" />
                     <span>
                       {mode === 'signup' ? 'Continue with Google (Gmail)' : 'Sign in with Google (Gmail)'}
                     </span>
                   </a>
 
-                  <div className="my-5 flex items-center gap-3 text-xs text-[#64748B]">
-                    <span className="h-px flex-1 bg-[#EFE6B0]" />
+                  <div className="my-5 flex items-center gap-3 text-xs text-[#6B675E]">
+                    <span className="h-px flex-1 bg-[#E7E4DA]" />
                     <span>or with email</span>
-                    <span className="h-px flex-1 bg-[#EFE6B0]" />
+                    <span className="h-px flex-1 bg-[#E7E4DA]" />
                   </div>
                 </>
               )}
@@ -328,7 +299,7 @@ export default function AuthCard({
                   <>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="brand-name" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                        <label htmlFor="brand-name" className="block text-xs font-semibold text-[#1C1B18] mb-1">
                           Brand / Company Name *
                         </label>
                         <input
@@ -343,7 +314,7 @@ export default function AuthCard({
                         />
                       </div>
                       <div>
-                        <label htmlFor="full-name" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                        <label htmlFor="full-name" className="block text-xs font-semibold text-[#1C1B18] mb-1">
                           Your Name
                         </label>
                         <input
@@ -359,7 +330,7 @@ export default function AuthCard({
                     </div>
 
                     <div>
-                      <label htmlFor="brand-category" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                      <label htmlFor="brand-category" className="block text-xs font-semibold text-[#1C1B18] mb-1">
                         Business Category (Brand Type) *
                       </label>
                       <select
@@ -390,7 +361,7 @@ export default function AuthCard({
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="brand-city" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                        <label htmlFor="brand-city" className="block text-xs font-semibold text-[#1C1B18] mb-1">
                           City / Location *
                         </label>
                         <input
@@ -405,7 +376,7 @@ export default function AuthCard({
                         />
                       </div>
                       <div>
-                        <label htmlFor="brand-country" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                        <label htmlFor="brand-country" className="block text-xs font-semibold text-[#1C1B18] mb-1">
                           Country
                         </label>
                         <input
@@ -423,11 +394,11 @@ export default function AuthCard({
                 )}
 
                 <div>
-                  <label htmlFor="auth-email" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  <label htmlFor="auth-email" className="block text-xs font-semibold text-[#1C1B18] mb-1.5">
                     Work or Personal Email *
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Mail className="w-4 h-4 text-[#6B675E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="auth-email"
                       type="email"
@@ -444,21 +415,21 @@ export default function AuthCard({
                 {mode !== 'forgot' && (
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label htmlFor="auth-password" className="block text-xs font-semibold text-[#0F172A]">
+                      <label htmlFor="auth-password" className="block text-xs font-semibold text-[#1C1B18]">
                         Password *
                       </label>
                       {mode === 'login' && (
                         <button
                           type="button"
                           onClick={() => switchMode('forgot')}
-                          className="text-xs font-semibold text-[#854D0E] hover:underline"
+                          className="text-xs font-semibold text-[#6B675E] hover:text-[#1C1B18] hover:underline"
                         >
                           Forgot password?
                         </button>
                       )}
                     </div>
                     <div className="relative">
-                      <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Lock className="w-4 h-4 text-[#6B675E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="auth-password"
                         type={showPassword ? 'text' : 'password'}
@@ -476,7 +447,7 @@ export default function AuthCard({
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                         aria-pressed={showPassword}
-                        className="absolute inset-y-0 right-0 flex items-center justify-center px-3.5 text-[#64748B] hover:text-[#0F172A]"
+                        className="absolute inset-y-0 right-0 flex items-center justify-center px-3.5 text-[#6B675E] hover:text-[#1C1B18]"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -485,13 +456,13 @@ export default function AuthCard({
                 )}
 
                 {error && (
-                  <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                  <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
                     {error}
                   </div>
                 )}
 
                 {infoMessage && (
-                  <div className="rounded-2xl bg-[#FEF9C3] border border-[#EDD600] px-4 py-3 text-sm font-medium text-[#0F172A]">
+                  <div className="rounded-xl bg-[#FBF4C4] border border-[#EDD600] px-4 py-3 text-sm font-medium text-[#1C1B18]">
                     {infoMessage}
                   </div>
                 )}
@@ -499,7 +470,7 @@ export default function AuthCard({
                 <button
                   type="submit"
                   disabled={isSubmitting || !authConfigured}
-                  className={`w-full px-6 py-3.5 text-sm ${darkPillButton}`}
+                  className={`w-full px-6 py-3.5 text-sm ${darkButton}`}
                 >
                   <span>
                     {isSubmitting
@@ -517,7 +488,7 @@ export default function AuthCard({
                   <button
                     type="button"
                     onClick={() => switchMode('login')}
-                    className="w-full text-center text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+                    className="w-full text-center text-xs font-semibold text-[#6B675E] hover:text-[#1C1B18]"
                   >
                     Back to sign in
                   </button>

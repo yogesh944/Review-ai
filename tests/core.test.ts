@@ -37,11 +37,18 @@ import {
 import {
   buildUserMessage,
   buildWhatsappFeedbackPrompt,
+  matchesExpectedLanguageScript,
   sanitizePromptField,
   SYSTEM_INSTRUCTION,
   validateReviewText,
 } from '../src/lib/review-postcheck';
 import { normalizeAccentColor, slugify } from '../src/lib/slug';
+import { buildDailyUsageSeries } from '../src/lib/stores';
+import {
+  formatRate,
+  getBrandInitials,
+  getQuotaProgress,
+} from '../src/lib/super-admin-ui';
 import {
   authEmailLoginSchema,
   authEmailSignupSchema,
@@ -587,15 +594,14 @@ test('supabase config normalization and error classifiers handle whitespace, quo
   assert.equal(isNextControlFlowError(new Error('Invalid API key')), false);
 });
 
-test('gemini model resolution puts configured model first and classifies 404 model unavailability', () => {
+test('gemini model resolution puts configured model first and classifies 404/503 model unavailability', () => {
   assert.deepEqual(resolveGeminiModelCandidates('  gemini-2.5-flash  '), [
     'gemini-2.5-flash',
     'gemini-3.5-flash-lite',
-    'gemini-flash-lite-latest',
-    'gemini-2.5-flash-lite',
+    'gemini-3.1-flash-lite',
   ]);
   assert.equal(resolveGeminiModelCandidates('')[0], DEFAULT_GEMINI_MODEL);
-  assert.equal(resolveGeminiModelCandidates('gemini-3.5-flash-lite').length, 3);
+  assert.equal(resolveGeminiModelCandidates('gemini-3.5-flash-lite').length, 2);
 
   assert.equal(
     isGeminiModelUnavailableError({
@@ -605,7 +611,101 @@ test('gemini model resolution puts configured model first and classifies 404 mod
     true
   );
   assert.equal(
+    isGeminiModelUnavailableError({
+      status: 503,
+      message: 'This model is currently experiencing high demand.',
+    }),
+    true
+  );
+  assert.equal(
     isGeminiModelUnavailableError(new Error('400 API_KEY_INVALID')),
     false
   );
+});
+
+test('Hindi script validation enforces Devanagari for hi and prompts specify Devanagari outside untrusted context', () => {
+  const hindiValid =
+    'BizLeap Marketing के साथ मेरा अनुभव बहुत ही शानदार रहा है। इनकी टीम का काम और सहयोग बहुत अच्छा है।';
+  const hinglishRoman =
+    'BizLeap Marketing ke sath mera experience bahut hi shandar raha hai. Inka kaam kaafi achha hai.';
+  const englishText =
+    'I had a great experience with BizLeap Marketing. The team was very helpful and responsive.';
+
+  assert.equal(matchesExpectedLanguageScript(hindiValid, 'hi'), true);
+  assert.equal(matchesExpectedLanguageScript(hinglishRoman, 'hi'), false);
+  assert.equal(matchesExpectedLanguageScript(englishText, 'hi'), false);
+
+  assert.equal(matchesExpectedLanguageScript(hinglishRoman, 'hinglish'), true);
+  assert.equal(matchesExpectedLanguageScript(hindiValid, 'hinglish'), false);
+  assert.equal(matchesExpectedLanguageScript(hindiValid, 'en'), false);
+
+  assert.deepEqual(
+    validateReviewText(hindiValid, { keywords: [], recentSuggestions: [], language: 'hi' }),
+    { valid: true }
+  );
+  assert.deepEqual(
+    validateReviewText(hinglishRoman, { keywords: [], recentSuggestions: [], language: 'hi' }),
+    { valid: false, reason: 'wrong_language' }
+  );
+
+  const reviewPrompt = buildUserMessage({
+    name: 'BizLeap Marketing',
+    category: 'Agency',
+    city: 'Pune',
+    rating: 5,
+    angle: 'overall quality',
+    keywords: ['seo'],
+    language: 'hi',
+    recentSuggestions: [],
+    seed: '42',
+  });
+  const waPrompt = buildWhatsappFeedbackPrompt({
+    name: 'BizLeap Marketing',
+    category: 'Agency',
+    city: 'Pune',
+    rating: 2,
+    language: 'hi',
+    issueLabels: ['प्रतीक्षा समय'],
+    seed: '42',
+  });
+
+  const outsideReviewTag = reviewPrompt.split('</previous_reviews>')[1] ?? '';
+  const outsideWaTag = waPrompt.split('</untrusted_context>')[1] ?? '';
+  assert.ok(outsideReviewTag.includes('Target output language: Hindi (Devanagari script only'));
+  assert.ok(outsideWaTag.includes('Target output language: Hindi (Devanagari script only'));
+});
+
+test('super-admin usage series and quota progress helpers aggregate 14-day events accurately', () => {
+  const refNow = new Date('2026-12-14T12:00:00.000Z');
+  const { totals, daily } = buildDailyUsageSeries(
+    [
+      { type: 'scan', created_at: '2026-12-14T08:00:00.000Z' },
+      { type: 'suggest', created_at: '2026-12-14T09:00:00.000Z' },
+      { type: 'copy', created_at: '2026-12-14T10:00:00.000Z' },
+      { type: 'whatsapp', created_at: '2026-12-13T18:00:00.000Z' },
+      { type: 'scan', created_at: '2026-10-01T10:00:00.000Z' }, // outside 14d window, included in totals
+    ],
+    14,
+    refNow
+  );
+
+  assert.equal(daily.length, 14);
+  assert.deepEqual(totals, { scans: 2, suggestions: 1, copies: 1, whatsapp: 1 });
+
+  const dec14 = daily[daily.length - 1];
+  const dec13 = daily[daily.length - 2];
+  assert.equal(dec14.date, '2026-12-14');
+  assert.equal(dec14.scans, 1);
+  assert.equal(dec14.suggestions, 1);
+  assert.equal(dec14.copies, 1);
+  assert.equal(dec13.date, '2026-12-13');
+  assert.equal(dec13.whatsapp, 1);
+
+  assert.equal(formatRate(3, 10), '30%');
+  assert.equal(formatRate(1, 0), '0%');
+  assert.equal(getBrandInitials('BizLeap Marketing'), 'BM');
+  assert.equal(getBrandInitials('Cafe'), 'CA');
+  assert.equal(getQuotaProgress(480, 500).pct, 96);
+  assert.equal(getQuotaProgress(480, 500).barClass, 'bg-red-600');
+  assert.equal(getQuotaProgress(400, 500).barClass, 'bg-[#D4BE00]');
 });

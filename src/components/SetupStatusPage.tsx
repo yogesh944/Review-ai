@@ -22,13 +22,13 @@ export default function SetupStatusPage({
         <>
           <Link
             href="/admin"
-            className="inline-flex items-center justify-center rounded-full bg-[#0F172A] hover:bg-[#1E293B] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors"
+            className="inline-flex items-center justify-center rounded-lg bg-[#1C1B18] hover:bg-[#35332D] px-5 py-2 text-sm font-semibold text-white transition-colors"
           >
             Retry
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center justify-center rounded-full border border-[#E2D99B] bg-white hover:bg-[#FEFCE8] px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors"
+            className="inline-flex items-center justify-center rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-4 py-2 text-sm font-semibold text-[#1C1B18] transition-colors"
           >
             Home
           </Link>

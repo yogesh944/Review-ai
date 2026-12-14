@@ -5,8 +5,7 @@ import { normalizeEnvValue } from './supabase-config';
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const FALLBACK_GEMINI_MODELS = [
   'gemini-3.5-flash-lite',
-  'gemini-flash-lite-latest',
-  'gemini-2.5-flash-lite',
+  'gemini-3.1-flash-lite',
 ] as const;
 
 let cachedAi: GoogleGenAI | null = null;
@@ -41,9 +40,14 @@ export function isGeminiModelUnavailableError(error: unknown): boolean {
   const msg = (error instanceof Error ? error.message : String(error ?? '')).toLowerCase();
   return (
     status === 404 ||
+    status === 503 ||
+    status === 502 ||
+    status === 504 ||
     msg.includes('not_found') ||
     msg.includes('no longer available') ||
-    msg.includes('is not found for api version')
+    msg.includes('is not found for api version') ||
+    msg.includes('high demand') ||
+    msg.includes('unavailable')
   );
 }
 

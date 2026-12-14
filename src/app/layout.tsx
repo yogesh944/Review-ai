@@ -19,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${plusJakartaSans.className} antialiased bg-[#FFFEF7] text-[#0F172A] min-h-dvh`}>
+      <body className={`${plusJakartaSans.className} antialiased bg-[#FBFAF6] text-[#1C1B18] min-h-dvh`}>
         {children}
       </body>
     </html>

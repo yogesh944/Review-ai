@@ -91,3 +91,27 @@ export interface SuperAdminSnapshot {
   locationBreakdown: SuperAdminBreakdownItem[];
   recentEvents: ActivityEvent[];
 }
+
+export interface DailyUsagePoint {
+  date: string;
+  label: string;
+  scans: number;
+  suggestions: number;
+  copies: number;
+  whatsapp: number;
+}
+
+export interface BrandUsageTotals {
+  scans: number;
+  suggestions: number;
+  copies: number;
+  whatsapp: number;
+}
+
+export interface SuperAdminBrandDetail {
+  profile: BrandProfile;
+  store: StoreWithStats | null;
+  totals: BrandUsageTotals;
+  dailyUsage14d: DailyUsagePoint[];
+  recentEvents: ActivityEvent[];
+}

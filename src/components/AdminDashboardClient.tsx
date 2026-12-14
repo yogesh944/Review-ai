@@ -68,11 +68,8 @@ const EVENT_LABELS: Record<EventType, string> = {
   whatsapp: 'WhatsApp Feedback',
 };
 
-const glass =
-  'border border-white/75 bg-white/75 backdrop-blur-xl shadow-[0_18px_50px_-24px_rgba(133,108,0,0.28)]';
-
 const inputClass =
-  'w-full rounded-2xl border border-[#EFE6B0] bg-[#FFFEF7] px-3.5 py-2 text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:bg-white focus:outline-none focus:border-[#D4BE00] focus:ring-2 focus:ring-[#EDD600]/35';
+  'w-full rounded-lg border border-[#DAD6C9] bg-white px-3.5 py-2 text-sm text-[#1C1B18] placeholder:text-[#8A867B] transition-colors focus:bg-white focus:outline-none focus:border-[#1C1B18] focus:ring-2 focus:ring-[#F5DE4B]/60';
 
 function formatEventTime(iso: string): string {
   const date = new Date(iso);
@@ -343,35 +340,28 @@ export default function AdminDashboardClient({
   }
 
   return (
-    <div className="relative min-h-dvh w-full overflow-x-hidden bg-[#FFFEF7] text-[#0F172A] flex flex-col">
-      {/* Sunshine Yellow Top Ambient Background */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[560px]">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FFF7B3] via-[#FDF296] to-[#FFFEF7]" />
-        <div className="absolute -left-32 top-16 h-[320px] w-[320px] rounded-full bg-[#EDD600]/30 blur-[100px]" />
-        <div className="absolute -right-32 top-10 h-[320px] w-[320px] rounded-full bg-[#FDE68A]/50 blur-[100px]" />
-      </div>
-
-      {/* Floating Glass Navbar */}
-      <header className="sticky top-3 z-40 px-3 sm:px-6 lg:px-10">
-        <div className={`${glass} mx-auto max-w-7xl rounded-3xl lg:rounded-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3`}>
+    <div className="min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased flex flex-col">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-40 w-full border-b border-[#E7E4DA] bg-[#FBFAF6]/95 backdrop-blur">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link href="/" aria-label="BizReviews home" className="shrink-0">
-              <BizReviewsIcon size={40} />
+              <BizReviewsIcon size={38} />
             </Link>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold tracking-tight text-[#0F172A] truncate">
+                <h1 className="text-base sm:text-lg font-bold tracking-tight text-[#1C1B18] truncate">
                   {profile.brand_name || 'BizReviews Desk'}
                 </h1>
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#EFE6B0] bg-white/90 px-2.5 py-0.5 text-[11px] font-mono text-[#0F172A]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E4DA] bg-white px-2.5 py-0.5 text-[11px] font-mono text-[#1C1B18]"
                   title="Connected to Supabase Realtime"
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
                       liveStatus === 'reconnecting'
                         ? 'bg-amber-500'
-                        : 'bg-[#EDD600] ring-2 ring-[#0F172A]/20 animate-pulse'
+                        : 'bg-[#1E8E4E] animate-pulse'
                     }`}
                   />
                   {liveStatus === 'realtime'
@@ -383,7 +373,7 @@ export default function AdminDashboardClient({
                         : 'Connecting'}
                 </span>
               </div>
-              <p className="text-xs text-[#475569] truncate">
+              <p className="text-xs text-[#6B675E] truncate">
                 {profile.brand_category ? profile.brand_category : 'Brand workspace'}
                 {profile.city ? ` · ${profile.city}` : ''}
                 {' · '}
@@ -396,7 +386,7 @@ export default function AdminDashboardClient({
             {isSuperAdmin && (
               <Link
                 href="/super-admin"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#D4BE00] bg-[#EDD600] hover:bg-[#DEC800] px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#EDD600] bg-[#F5DE4B] hover:bg-[#EDD600] px-3.5 py-2 text-xs font-semibold text-[#1C1B18] transition-colors"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>Super Admin</span>
@@ -407,14 +397,14 @@ export default function AdminDashboardClient({
               <button
                 type="button"
                 onClick={openAddModal}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] hover:bg-[#1E293B] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-md shadow-[#0F172A]/20 transition-all hover:-translate-y-0.5"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C1B18] hover:bg-[#35332D] px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create Store</span>
               </button>
             ) : (
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#EDD600] bg-[#FEF9C3] px-3.5 py-2 text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#EDD600] bg-[#FBF4C4] px-3.5 py-2 text-xs font-semibold text-[#1C1B18]"
                 title="Each account allows 1 store link and QR studio"
               >
                 1 / 1 Store Active
@@ -424,7 +414,7 @@ export default function AdminDashboardClient({
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#EFE6B0] bg-white/90 hover:bg-white hover:border-[#EDD600] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1C1B18] transition-colors"
             >
               <LogOut className="w-4 h-4" />
               <span>Sign out</span>
@@ -434,40 +424,40 @@ export default function AdminDashboardClient({
       </header>
 
       {/* Main Content */}
-      <main className="relative flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 space-y-6">
+      <main className="flex-1 w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 py-6 sm:py-8 space-y-6">
         {/* KPI Cards */}
         <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          <div className="rounded-3xl border border-[#EFE6B0] bg-gradient-to-br from-white to-[#FFFBE6] p-5 shadow-xs">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#854D0E]">Store Slot</p>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#0F172A]">
+          <div className="rounded-2xl border border-[#EDD600] bg-[#FBF4C4] p-5">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[#6B675E]">Store Slot</p>
+            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#1C1B18]">
               {stores.length}/{MAX_STORES_PER_ACCOUNT}
             </p>
           </div>
-          <div className="rounded-3xl border border-[#EFE6B0] bg-gradient-to-br from-white to-[#FFFBE6] p-5 shadow-xs">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#854D0E]">Scans (30d)</p>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#0F172A]">{totalScans}</p>
+          <div className="rounded-2xl border border-[#E7E4DA] bg-white p-5">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[#6B675E]">Scans (30d)</p>
+            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#1C1B18]">{totalScans}</p>
           </div>
-          <div className="rounded-3xl border border-[#EFE6B0] bg-gradient-to-br from-white to-[#FFFBE6] p-5 shadow-xs">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#A16207]">AI Drafts (30d)</p>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#0F172A]">{totalSuggestions}</p>
+          <div className="rounded-2xl border border-[#E7E4DA] bg-white p-5">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[#6B675E]">AI Drafts (30d)</p>
+            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#1C1B18]">{totalSuggestions}</p>
           </div>
-          <div className="rounded-3xl border border-[#EFE6B0] bg-gradient-to-br from-white to-[#FFFBE6] p-5 shadow-xs">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#A16207]">Google Copies (30d)</p>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#0F172A]">{totalCopies}</p>
+          <div className="rounded-2xl border border-[#E7E4DA] bg-white p-5">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[#6B675E]">Google Copies (30d)</p>
+            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#1C1B18]">{totalCopies}</p>
           </div>
-          <div className="col-span-2 sm:col-span-1 rounded-3xl border border-[#EDD600] bg-gradient-to-br from-white to-[#FEF9C3] p-5 shadow-xs">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#854D0E]">WhatsApp (30d)</p>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#0F172A]">{totalWhatsapp}</p>
+          <div className="col-span-2 sm:col-span-1 rounded-2xl border border-[#E7E4DA] bg-[#F4F2EA] p-5">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[#1E8E4E]">WhatsApp (30d)</p>
+            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#1C1B18]">{totalWhatsapp}</p>
           </div>
         </section>
 
         {actionMessage && (
-          <div className="flex items-center justify-between rounded-2xl bg-[#FEF9C3] border border-[#EDD600] px-4 py-3 text-sm font-medium text-[#0F172A]">
+          <div className="flex items-center justify-between rounded-xl bg-[#FBF4C4] border border-[#EDD600] px-4 py-3 text-sm font-medium text-[#1C1B18]">
             <span>{actionMessage}</span>
             <button
               type="button"
               onClick={() => setActionMessage(null)}
-              className="text-[#0F172A] hover:opacity-70"
+              className="text-[#1C1B18] hover:opacity-70"
               aria-label="Dismiss message"
             >
               <X className="w-4 h-4" />
@@ -476,15 +466,15 @@ export default function AdminDashboardClient({
         )}
 
         {stores.length === 0 ? (
-          <div className="rounded-3xl border border-white/85 bg-white/85 backdrop-blur-xl shadow-[0_18px_50px_-24px_rgba(133,108,0,0.22)] p-10 sm:p-14 text-center">
-            <h2 className="text-xl font-bold text-[#0F172A]">Create your store QR desk</h2>
-            <p className="mt-2 text-sm text-[#64748B] max-w-md mx-auto">
+          <div className="rounded-2xl border border-[#E7E4DA] bg-white shadow-[0_18px_40px_-28px_rgba(28,27,24,0.18)] p-10 sm:p-14 text-center">
+            <h2 className="text-xl font-bold text-[#1C1B18]">Create your store QR desk</h2>
+            <p className="mt-2 text-sm text-[#6B675E] max-w-md mx-auto">
               Each account includes 1 dedicated review link, custom brand-logo QR standee generator, 5-keyword Google review AI drafts, and WhatsApp feedback routing.
             </p>
             <button
               type="button"
               onClick={openAddModal}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-[#0F172A]/20 transition-all hover:-translate-y-0.5"
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#1C1B18] hover:bg-[#35332D] px-6 py-3 text-sm font-semibold text-white transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Create my store</span>
@@ -493,13 +483,13 @@ export default function AdminDashboardClient({
         ) : (
           <>
             {/* Mobile stacked layout */}
-            <div className="md:hidden rounded-3xl border border-[#EFE6B0] divide-y divide-[#EFE6B0] bg-white/95 backdrop-blur-xl shadow-xs">
+            <div className="md:hidden rounded-2xl border border-[#E7E4DA] divide-y divide-[#E7E4DA] bg-white">
               {stores.map((store) => (
                 <div key={store.id} className="p-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="font-bold text-[#0F172A] truncate">{store.name}</div>
-                      <div className="text-xs text-[#64748B]">
+                      <div className="font-bold text-[#1C1B18] truncate">{store.name}</div>
+                      <div className="text-xs text-[#6B675E]">
                         {store.category}
                         {store.city ? ` · ${store.city}` : ''}
                       </div>
@@ -507,41 +497,41 @@ export default function AdminDashboardClient({
                     <Link
                       href={`/r/${store.slug}`}
                       target="_blank"
-                      className="inline-flex items-center gap-1 font-mono text-xs text-[#0F172A] bg-[#FEF9C3] border border-[#EDD600] rounded-full px-3 py-1 shrink-0 font-semibold"
+                      className="inline-flex items-center gap-1 font-mono text-xs text-[#1C1B18] bg-[#FBF4C4] border border-[#EDD600] rounded-full px-3 py-1 shrink-0 font-semibold"
                     >
                       /r/{store.slug}
                       <ExternalLink className="w-3 h-3" />
                     </Link>
                   </div>
 
-                  <div className="grid grid-cols-5 gap-1.5 rounded-2xl bg-[#FFFEF7] border border-[#EFE6B0] p-3 text-center">
+                  <div className="grid grid-cols-5 gap-1.5 rounded-xl bg-[#F4F2EA] border border-[#E7E4DA] p-3 text-center">
                     <div>
-                      <div className="text-[10px] font-mono uppercase text-[#64748B]">Scans</div>
-                      <div className="text-sm font-bold tabular-nums text-[#0F172A]">
+                      <div className="text-[10px] font-mono uppercase text-[#6B675E]">Scans</div>
+                      <div className="text-sm font-bold tabular-nums text-[#1C1B18]">
                         {store.scans_30d}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-mono uppercase text-[#64748B]">AI</div>
-                      <div className="text-sm font-bold tabular-nums text-[#0F172A]">
+                      <div className="text-[10px] font-mono uppercase text-[#6B675E]">AI</div>
+                      <div className="text-sm font-bold tabular-nums text-[#1C1B18]">
                         {store.suggestions_30d}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-mono uppercase text-[#64748B]">Google</div>
-                      <div className="text-sm font-bold tabular-nums text-[#0F172A]">
+                      <div className="text-[10px] font-mono uppercase text-[#6B675E]">Google</div>
+                      <div className="text-sm font-bold tabular-nums text-[#1C1B18]">
                         {store.copies_30d}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-mono uppercase text-[#854D0E]">WA</div>
-                      <div className="text-sm font-bold tabular-nums text-[#0F172A]">
+                      <div className="text-[10px] font-mono uppercase text-[#1E8E4E]">WA</div>
+                      <div className="text-sm font-bold tabular-nums text-[#1C1B18]">
                         {store.whatsapp_30d ?? 0}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-mono uppercase text-[#64748B]">Quota</div>
-                      <div className="text-xs font-bold tabular-nums text-[#64748B] mt-0.5">
+                      <div className="text-[10px] font-mono uppercase text-[#6B675E]">Quota</div>
+                      <div className="text-xs font-bold tabular-nums text-[#6B675E] mt-0.5">
                         {store.suggestions_this_month}/{store.monthly_quota}
                       </div>
                     </div>
@@ -551,7 +541,7 @@ export default function AdminDashboardClient({
                     <button
                       type="button"
                       onClick={() => setQrStudioStore(store)}
-                      className="inline-flex items-center justify-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-2.5 text-xs font-semibold text-white"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#1C1B18] hover:bg-[#35332D] px-2.5 py-2.5 text-xs font-semibold text-white transition-colors"
                     >
                       <QrCode className="w-3.5 h-3.5" />
                       QR
@@ -559,7 +549,7 @@ export default function AdminDashboardClient({
                     <button
                       type="button"
                       onClick={() => openEditModal(store)}
-                      className="inline-flex items-center justify-center gap-1 rounded-full border border-[#EFE6B0] bg-white px-2.5 py-2.5 text-xs font-semibold text-[#0F172A]"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-2.5 py-2.5 text-xs font-semibold text-[#1C1B18] transition-colors"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       Edit
@@ -567,7 +557,7 @@ export default function AdminDashboardClient({
                     <button
                       type="button"
                       onClick={() => setDeletingStore(store)}
-                      className="inline-flex items-center justify-center gap-1 rounded-full border border-red-200 bg-white px-2.5 py-2.5 text-xs font-semibold text-red-700"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 bg-white hover:bg-red-50 px-2.5 py-2.5 text-xs font-semibold text-red-700 transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Delete
@@ -578,11 +568,11 @@ export default function AdminDashboardClient({
             </div>
 
             {/* Desktop table */}
-            <div className="hidden md:block rounded-3xl border border-[#EFE6B0] bg-white/95 backdrop-blur-xl shadow-[0_18px_50px_-28px_rgba(133,108,0,0.22)] overflow-hidden">
+            <div className="hidden md:block rounded-2xl border border-[#E7E4DA] bg-white shadow-[0_18px_40px_-28px_rgba(28,27,24,0.14)] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#EFE6B0] bg-[#FFFDF2] text-[11px] font-mono uppercase tracking-wider text-[#475569]">
+                    <tr className="border-b border-[#E7E4DA] bg-[#F4F2EA] text-[11px] font-mono uppercase tracking-wider text-[#6B675E]">
                       <th className="py-4 px-5">Store</th>
                       <th className="py-4 px-4">Customer Link</th>
                       <th className="py-4 px-4 text-right">Scans (30d)</th>
@@ -593,19 +583,19 @@ export default function AdminDashboardClient({
                       <th className="py-4 px-5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EFE6B0] text-sm">
+                  <tbody className="divide-y divide-[#E7E4DA] text-sm">
                     {stores.map((store) => (
-                      <tr key={store.id} className="hover:bg-[#FFFBE6]/70 transition-colors">
+                      <tr key={store.id} className="hover:bg-[#FBFAF6] transition-colors">
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-3">
                             <span
-                              className="w-3 h-7 rounded-full border border-[#EFE6B0] shrink-0"
+                              className="w-3 h-7 rounded-full border border-[#E7E4DA] shrink-0"
                               style={{ backgroundColor: store.accent_color || '#edd600' }}
                               title={`Poster accent ${store.accent_color}`}
                             />
                             <div>
-                              <div className="font-bold text-[#0F172A]">{store.name}</div>
-                              <div className="text-xs text-[#64748B]">
+                              <div className="font-bold text-[#1C1B18]">{store.name}</div>
+                              <div className="text-xs text-[#6B675E]">
                                 {store.category}
                                 {store.city ? ` · ${store.city}` : ''}
                               </div>
@@ -616,25 +606,25 @@ export default function AdminDashboardClient({
                           <Link
                             href={`/r/${store.slug}`}
                             target="_blank"
-                            className="inline-flex items-center gap-1 rounded-full bg-[#FEF9C3] border border-[#EDD600] px-3 py-1 font-mono text-xs font-semibold text-[#0F172A] hover:bg-[#EDD600] transition-colors"
+                            className="inline-flex items-center gap-1 rounded-full bg-[#FBF4C4] border border-[#EDD600] px-3 py-1 font-mono text-xs font-semibold text-[#1C1B18] hover:bg-[#F5DE4B] transition-colors"
                           >
                             /r/{store.slug}
                             <ExternalLink className="w-3 h-3" />
                           </Link>
                         </td>
-                        <td className="py-4 px-4 text-right font-bold tabular-nums text-[#0F172A]">
+                        <td className="py-4 px-4 text-right font-bold tabular-nums text-[#1C1B18]">
                           {store.scans_30d}
                         </td>
-                        <td className="py-4 px-4 text-right font-bold tabular-nums text-[#0F172A]">
+                        <td className="py-4 px-4 text-right font-bold tabular-nums text-[#1C1B18]">
                           {store.suggestions_30d}
                         </td>
-                        <td className="py-4 px-4 text-right font-bold tabular-nums text-[#0F172A]">
+                        <td className="py-4 px-4 text-right font-bold tabular-nums text-[#1C1B18]">
                           {store.copies_30d}
                         </td>
-                        <td className="py-4 px-4 text-right font-bold tabular-nums text-[#854D0E]">
+                        <td className="py-4 px-4 text-right font-bold tabular-nums text-[#1E8E4E]">
                           {store.whatsapp_30d ?? 0}
                         </td>
-                        <td className="py-4 px-4 text-right text-xs font-mono tabular-nums text-[#64748B]">
+                        <td className="py-4 px-4 text-right text-xs font-mono tabular-nums text-[#6B675E]">
                           {store.suggestions_this_month} / {store.monthly_quota}
                         </td>
                         <td className="py-4 px-5">
@@ -642,7 +632,7 @@ export default function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => setQrStudioStore(store)}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] hover:bg-[#1E293B] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C1B18] hover:bg-[#35332D] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors"
                             >
                               <QrCode className="w-3.5 h-3.5" />
                               QR Studio
@@ -650,7 +640,7 @@ export default function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => openEditModal(store)}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#EFE6B0] bg-white hover:border-[#EDD600] px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-3 py-1.5 text-xs font-semibold text-[#1C1B18] transition-colors"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                               Edit
@@ -658,7 +648,7 @@ export default function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => setDeletingStore(store)}
-                              className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-white hover:bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors"
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white hover:bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Delete
@@ -678,47 +668,47 @@ export default function AdminDashboardClient({
         <section>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
             <div>
-              <h2 className="text-sm font-bold text-[#0F172A]">Live Activity</h2>
-              <p className="text-xs text-[#64748B]">
+              <h2 className="text-sm font-bold text-[#1C1B18]">Live Activity</h2>
+              <p className="text-xs text-[#6B675E]">
                 Scans, AI drafts, Google copies, and WhatsApp feedback for your store.
               </p>
             </div>
-            <span className="text-xs font-mono text-[#64748B]">
+            <span className="text-xs font-mono text-[#6B675E]">
               Showing {events.length} recent
             </span>
           </div>
 
           {events.length === 0 ? (
-            <div className="rounded-3xl border border-[#EFE6B0] bg-white px-6 py-7 text-sm text-[#64748B]">
-              No customer events recorded yet. Open your store&apos;s <code className="font-mono text-xs">/r/&lt;slug&gt;</code> link or print your QR standee to see live activity here.
+            <div className="rounded-2xl border border-[#E7E4DA] bg-white px-6 py-7 text-sm text-[#6B675E]">
+              No customer events recorded yet. Open your store&apos;s <code className="font-mono text-xs text-[#1C1B18]">/r/&lt;slug&gt;</code> link or print your QR standee to see live activity here.
             </div>
           ) : (
-            <div className="rounded-3xl border border-[#EFE6B0] bg-white divide-y divide-[#EFE6B0] overflow-hidden">
+            <div className="rounded-2xl border border-[#E7E4DA] bg-white divide-y divide-[#E7E4DA] overflow-hidden">
               {events.map((ev) => (
                 <div
                   key={ev.id}
-                  className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-sm hover:bg-[#FFFBE6]/65 transition-colors"
+                  className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-sm hover:bg-[#FBFAF6] transition-colors"
                 >
                   <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                     <span
                       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
                         ev.type === 'whatsapp'
-                          ? 'bg-[#EDD600] border-[#D4BE00] text-[#0F172A]'
+                          ? 'bg-[#1E8E4E]/10 border-[#1E8E4E]/30 text-[#1E8E4E]'
                           : ev.type === 'copy'
-                            ? 'bg-[#0F172A] border-[#0F172A] text-white'
+                            ? 'bg-[#1C1B18] border-[#1C1B18] text-white'
                             : ev.type === 'suggest'
-                              ? 'bg-[#FEF9C3] border-[#EDD600] text-[#854D0E]'
-                              : 'bg-[#FFFEF7] border-[#EFE6B0] text-[#475569]'
+                              ? 'bg-[#FBF4C4] border-[#EDD600] text-[#1C1B18]'
+                              : 'bg-[#F4F2EA] border-[#E7E4DA] text-[#6B675E]'
                       }`}
                     >
                       {EVENT_LABELS[ev.type]}
                     </span>
-                    <span className="font-semibold text-[#0F172A] truncate">{ev.store_name}</span>
+                    <span className="font-semibold text-[#1C1B18] truncate">{ev.store_name}</span>
                     {ev.store_slug && (
-                      <span className="text-xs font-mono text-[#64748B]">/r/{ev.store_slug}</span>
+                      <span className="text-xs font-mono text-[#6B675E]">/r/{ev.store_slug}</span>
                     )}
                     {ev.rating !== null && (
-                      <span className="text-xs font-mono bg-[#FEF9C3] border border-[#EDD600] rounded-full px-2 py-0.5 text-[#0F172A]">
+                      <span className="text-xs font-mono bg-[#FBF4C4] border border-[#EDD600] rounded-full px-2 py-0.5 text-[#1C1B18]">
                         {ev.rating}/5★
                       </span>
                     )}
@@ -726,7 +716,7 @@ export default function AdminDashboardClient({
                   <time
                     dateTime={ev.created_at}
                     suppressHydrationWarning
-                    className="text-xs font-mono text-[#64748B] tabular-nums"
+                    className="text-xs font-mono text-[#6B675E] tabular-nums"
                   >
                     {formatEventTime(ev.created_at)}
                   </time>
@@ -740,20 +730,20 @@ export default function AdminDashboardClient({
       {/* Add / Edit Store Modal */}
       {modalMode && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 backdrop-blur-xs p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1B18]/45 backdrop-blur-xs p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="store-modal-title"
         >
-          <div className="w-full max-w-lg rounded-3xl bg-white border border-[#EFE6B0] shadow-2xl p-6 sm:p-7 my-8">
-            <div className="flex items-center justify-between pb-4 border-b border-[#EFE6B0] mb-5">
-              <h2 id="store-modal-title" className="text-lg font-bold text-[#0F172A]">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-[#E7E4DA] shadow-[0_24px_60px_-20px_rgba(28,27,24,0.28)] p-6 sm:p-7 my-8">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E7E4DA] mb-5">
+              <h2 id="store-modal-title" className="text-lg font-bold text-[#1C1B18]">
                 {modalMode === 'edit' ? 'Edit store' : 'Create your store'}
               </h2>
               <button
                 type="button"
                 onClick={closeModal}
-                className="rounded-full p-1.5 text-[#64748B] hover:bg-[#FEF9C3] hover:text-[#0F172A]"
+                className="rounded-lg p-1.5 text-[#6B675E] hover:bg-[#F4F2EA] hover:text-[#1C1B18]"
                 aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
@@ -763,7 +753,7 @@ export default function AdminDashboardClient({
             <form onSubmit={handleSubmitStore} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C1B18] mb-1">
                     Store Name *
                   </label>
                   <input
@@ -777,7 +767,7 @@ export default function AdminDashboardClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C1B18] mb-1">
                     Review Link Slug *
                   </label>
                   <input
@@ -793,7 +783,7 @@ export default function AdminDashboardClient({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C1B18] mb-1">
                     Category *
                   </label>
                   <input
@@ -807,7 +797,7 @@ export default function AdminDashboardClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C1B18] mb-1">
                     City
                   </label>
                   <input
@@ -822,7 +812,7 @@ export default function AdminDashboardClient({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C1B18] mb-1">
                     Google Place ID or Review URL *
                   </label>
                   <input
@@ -833,13 +823,13 @@ export default function AdminDashboardClient({
                     placeholder="ChIJ... or https://g.page/r/.../review"
                     className={`${inputClass} font-mono`}
                   />
-                  <p className="mt-1 text-[11px] text-[#64748B]">
+                  <p className="mt-1 text-[11px] text-[#6B675E]">
                     Used for 4–5★ Google review links.
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C1B18] mb-1">
                     WhatsApp Number (for 1–3★)
                   </label>
                   <input
@@ -849,7 +839,7 @@ export default function AdminDashboardClient({
                     placeholder="919876543210"
                     className={`${inputClass} font-mono`}
                   />
-                  <p className="mt-1 text-[11px] text-[#64748B]">
+                  <p className="mt-1 text-[11px] text-[#6B675E]">
                     Digits with country code (no +), e.g. 919876543210.
                   </p>
                 </div>
@@ -857,7 +847,7 @@ export default function AdminDashboardClient({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C1B18] mb-1">
                     Logo URL
                   </label>
                   <input
@@ -870,7 +860,7 @@ export default function AdminDashboardClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C1B18] mb-1">
                     QR Poster Accent
                   </label>
                   <div className="flex items-center gap-2">
@@ -878,7 +868,7 @@ export default function AdminDashboardClient({
                       type="color"
                       value={form.accent_color}
                       onChange={(e) => setForm((p) => ({ ...p, accent_color: e.target.value }))}
-                      className="h-9 w-12 rounded-xl border border-[#EFE6B0] bg-white p-0.5 cursor-pointer"
+                      className="h-9 w-12 rounded-lg border border-[#DAD6C9] bg-white p-0.5 cursor-pointer"
                       aria-label="Accent color picker"
                     />
                     <input
@@ -894,14 +884,14 @@ export default function AdminDashboardClient({
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="block text-xs font-semibold text-[#0F172A]">
+                  <label className="block text-xs font-semibold text-[#1C1B18]">
                     Recommended Brand Keywords (5 max shown)
                   </label>
                   <button
                     type="button"
                     disabled={isSuggestingKeywords}
                     onClick={() => void handleSuggestKeywords()}
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold bg-[#EDD600] text-[#0F172A] hover:bg-[#DEC800] transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold bg-[#F5DE4B] text-[#1C1B18] hover:bg-[#EDD600] transition-colors disabled:opacity-50"
                   >
                     <Sparkles className="w-3 h-3" />
                     <span>{isSuggestingKeywords ? 'Suggesting...' : 'Suggest 5 with AI'}</span>
@@ -916,15 +906,15 @@ export default function AdminDashboardClient({
                 />
               </div>
 
-              <div className="rounded-2xl border border-[#EFE6B0] bg-[#FFFBE6] px-4 py-2.5 text-xs text-[#475569] flex items-center justify-between">
+              <div className="rounded-xl border border-[#E7E4DA] bg-[#F4F2EA] px-4 py-2.5 text-xs text-[#6B675E] flex items-center justify-between">
                 <span>Monthly AI Review Quota</span>
-                <span className="font-mono font-bold text-[#0F172A]">
+                <span className="font-mono font-bold text-[#1C1B18]">
                   {(editingStore?.monthly_quota ?? DEFAULT_BRAND_MONTHLY_QUOTA).toLocaleString()} drafts / mo
                 </span>
               </div>
 
               {formError && (
-                <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
                   {formError}
                 </div>
               )}
@@ -933,14 +923,14 @@ export default function AdminDashboardClient({
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="rounded-full border border-[#EFE6B0] bg-white hover:border-[#EDD600] px-4 py-2 text-sm font-semibold text-[#0F172A]"
+                  className="rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-4 py-2 text-sm font-semibold text-[#1C1B18] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="rounded-full bg-[#0F172A] hover:bg-[#1E293B] px-6 py-2 text-sm font-semibold text-white shadow-md shadow-[#0F172A]/20 disabled:opacity-50"
+                  className="rounded-lg bg-[#1C1B18] hover:bg-[#35332D] px-6 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-50"
                 >
                   {isSaving
                     ? 'Saving...'
@@ -957,20 +947,20 @@ export default function AdminDashboardClient({
       {/* Delete Confirmation Modal */}
       {deletingStore && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1B18]/45 backdrop-blur-xs p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-white border border-[#EFE6B0] shadow-2xl p-6">
-            <h2 className="text-lg font-bold text-[#0F172A]">Delete store?</h2>
-            <p className="mt-2 text-sm text-[#64748B]">
-              This permanently removes <strong>{deletingStore.name}</strong> and its event history. Existing printed QR codes will stop working.
+          <div className="w-full max-w-sm rounded-2xl bg-white border border-[#E7E4DA] shadow-[0_24px_60px_-20px_rgba(28,27,24,0.28)] p-6">
+            <h2 className="text-lg font-bold text-[#1C1B18]">Delete store?</h2>
+            <p className="mt-2 text-sm text-[#6B675E]">
+              This permanently removes <strong className="text-[#1C1B18]">{deletingStore.name}</strong> and its event history. Existing printed QR codes will stop working.
             </p>
             <div className="mt-5 flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeletingStore(null)}
-                className="rounded-full border border-[#EFE6B0] bg-white hover:border-[#EDD600] px-4 py-2 text-sm font-semibold text-[#0F172A]"
+                className="rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-4 py-2 text-sm font-semibold text-[#1C1B18] transition-colors"
               >
                 Cancel
               </button>
@@ -978,7 +968,7 @@ export default function AdminDashboardClient({
                 type="button"
                 disabled={isDeleting}
                 onClick={handleConfirmDelete}
-                className="rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
               >
                 {isDeleting ? 'Deleting...' : 'Delete'}
               </button>
