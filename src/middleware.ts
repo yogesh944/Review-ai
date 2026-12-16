@@ -1,6 +1,10 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isConfiguredSuperAdminEmail, isUserEmailVerified } from './lib/auth-utils';
+import {
+  isConfiguredSuperAdminEmail,
+  isProtectedApiPath,
+  isUserEmailVerified,
+} from './lib/auth-utils';
 import { AUTH_COOKIE_OPTIONS, getSupabasePublicConfig } from './lib/supabase-config';
 
 export async function middleware(request: NextRequest) {
@@ -63,11 +67,7 @@ export async function middleware(request: NextRequest) {
     return supabaseResponse;
   }
 
-  const isProtectedApi =
-    pathname.startsWith('/api/admin') ||
-    pathname.startsWith('/api/super-admin') ||
-    pathname === '/api/onboarding' ||
-    pathname === '/api/auth/reset-password';
+  const isProtectedApi = isProtectedApiPath(pathname);
 
   if (!user) {
     if (isProtectedApi) {

@@ -195,3 +195,19 @@ export function resolveSafeOrigin(request: Request): string {
 
   return new URL(request.url).origin;
 }
+
+/**
+ * Protected JSON API paths that must return HTTP 401 instead of redirecting to /login.
+ */
+export function isProtectedApiPath(pathname: string): boolean {
+  return (
+    pathname === '/api/admin' ||
+    pathname.startsWith('/api/admin/') ||
+    pathname === '/api/billing' ||
+    pathname.startsWith('/api/billing/') ||
+    pathname === '/api/super-admin' ||
+    pathname.startsWith('/api/super-admin/') ||
+    pathname === '/api/onboarding' ||
+    pathname === '/api/auth/reset-password'
+  );
+}

@@ -18,6 +18,7 @@ import {
 import {
   canAccessSuperAdmin,
   isConfiguredSuperAdminEmail,
+  isProtectedApiPath,
   isSameOriginRequest,
   isUserEmailVerified,
   parseSuperAdminEmails,
@@ -873,4 +874,12 @@ test('selectFulfillableRazorpayPayment and findLatestFailureReason handle multi-
     findLatestFailureReason([{ id: 'pay_noreason', status: 'failed', created_at: 100 }]),
     'Payment failed'
   );
+
+  // Billing, admin, super-admin, and onboarding APIs return 401 JSON in middleware, never login HTML redirects
+  assert.equal(isProtectedApiPath('/api/billing/sync'), true);
+  assert.equal(isProtectedApiPath('/api/billing/create-order'), true);
+  assert.equal(isProtectedApiPath('/api/billing/verify'), true);
+  assert.equal(isProtectedApiPath('/api/admin/stores'), true);
+  assert.equal(isProtectedApiPath('/api/super-admin/overview'), true);
+  assert.equal(isProtectedApiPath('/api/webhooks/razorpay'), false);
 });
