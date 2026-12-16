@@ -85,6 +85,7 @@ const onboardingLimiter = new SlidingWindowLimiter(20, TEN_MINUTES_MS);
 const eventLimiter = new SlidingWindowLimiter(30, TEN_MINUTES_MS);
 const scanLimiter = new SlidingWindowLimiter(40, TEN_MINUTES_MS);
 const billingOrderLimiter = new SlidingWindowLimiter(12, TEN_MINUTES_MS);
+const billingSyncLimiter = new SlidingWindowLimiter(45, TEN_MINUTES_MS);
 
 export function checkSuggestRateLimit(ip: string, now = Date.now()): RateLimitResult {
   return suggestLimiter.consume(ip, now);
@@ -128,6 +129,10 @@ export function checkScanRateLimit(ip: string, now = Date.now()): RateLimitResul
 
 export function checkBillingOrderRateLimit(userId: string, now = Date.now()): RateLimitResult {
   return billingOrderLimiter.consume(userId, now);
+}
+
+export function checkBillingSyncRateLimit(userId: string, now = Date.now()): RateLimitResult {
+  return billingSyncLimiter.consume(userId, now);
 }
 
 export function getClientIp(headers: Headers): string {

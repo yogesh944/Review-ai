@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAuthenticatedBrand } from '@/lib/auth';
 import { getEffectivePlanState } from '@/lib/billing';
-import { checkBillingOrderRateLimit } from '@/lib/rate-limit';
+import { checkBillingSyncRateLimit } from '@/lib/rate-limit';
 import {
   isRazorpayConfigured,
   listPaymentsForUser,
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const rl = checkBillingOrderRateLimit(`sync:${auth.context.user.id}`);
+  const rl = checkBillingSyncRateLimit(`sync:${auth.context.user.id}`);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: 'Too many payment status checks. Please wait a minute and try again.' },

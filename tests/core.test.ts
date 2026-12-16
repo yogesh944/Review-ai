@@ -39,6 +39,7 @@ import {
   resolveQrTheme,
 } from '../src/lib/qr-poster';
 import {
+  checkBillingSyncRateLimit,
   checkEventRateLimit,
   checkKeywordRateLimit,
   checkLoginRateLimit,
@@ -882,4 +883,12 @@ test('selectFulfillableRazorpayPayment and findLatestFailureReason handle multi-
   assert.equal(isProtectedApiPath('/api/admin/stores'), true);
   assert.equal(isProtectedApiPath('/api/super-admin/overview'), true);
   assert.equal(isProtectedApiPath('/api/webhooks/razorpay'), false);
+
+  // Background billing sync rate limit allows a full checkout QR polling cycle before throttling
+  const syncUser = `sync-user-${Date.now()}`;
+  const t0 = Date.now();
+  for (let i = 0; i < 45; i += 1) {
+    assert.equal(checkBillingSyncRateLimit(syncUser, t0 + i * 1000).allowed, true);
+  }
+  assert.equal(checkBillingSyncRateLimit(syncUser, t0 + 46000).allowed, false);
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Script from 'next/script';
@@ -30,6 +30,7 @@ declare global {
   interface Window {
     Razorpay?: new (options: Record<string, unknown>) => {
       open: () => void;
+      close?: () => void;
       on: (event: string, cb: (res: unknown) => void) => void;
     };
   }
@@ -60,13 +61,27 @@ export default function BillingCheckoutClient({
 
   const activePlanMeta = getBillingPlan(planState.planTier);
   const hasPendingOrders = payments.some((p) => p.status === 'created');
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollInFlightRef = useRef(false);
+  const activeOrderIdRef = useRef<string | null>(null);
+  const activeRazorpayRef = useRef<{ close?: () => void } | null>(null);
 
-  async function handleSyncPending() {
-    if (isSyncing || !razorpayConfigured) return;
-    setError(null);
-    setSuccessMsg(null);
-    setIsSyncing(true);
+  function stopOrderPolling() {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+    pollInFlightRef.current = false;
+    activeOrderIdRef.current = null;
+  }
 
+  useEffect(() => {
+    return () => stopOrderPolling();
+  }, []);
+
+  async function syncOrdersOnce(opts: { silent?: boolean; trackOrderId?: string } = {}) {
+    if (pollInFlightRef.current) return false;
+    pollInFlightRef.current = true;
     try {
       const res = await fetch('/api/billing/sync', { method: 'POST' });
       const data = (await res.json().catch(() => ({}))) as {
@@ -77,8 +92,10 @@ export default function BillingCheckoutClient({
       };
 
       if (!res.ok) {
-        setError(data.error || 'Could not sync pending Razorpay payment.');
-        return;
+        if (!opts.silent) {
+          setError(data.error || 'Could not sync pending Razorpay payment.');
+        }
+        return false;
       }
 
       if (data.payments) {
@@ -89,21 +106,78 @@ export default function BillingCheckoutClient({
       }
 
       if (data.redirectTo) {
+        stopOrderPolling();
+        try {
+          activeRazorpayRef.current?.close?.();
+        } catch {
+          // ignore if modal already closed
+        }
+        activeRazorpayRef.current = null;
+        setLoadingPlanId(null);
         setSuccessMsg('Payment confirmed via Razorpay! Unlocking your Brand Desk...');
         router.push(data.redirectTo);
         router.refresh();
-        return;
+        return true;
       }
 
-      if (data.payments?.some((p) => p.status === 'created')) {
-        setSuccessMsg(
-          'Razorpay has not confirmed completion yet. If money was debited via UPI/netbanking, wait 30 seconds and click sync again.'
-        );
-      } else {
-        setSuccessMsg('Order statuses refreshed from Razorpay. Select any plan above to pay.');
+      if (opts.trackOrderId && data.payments) {
+        const tracked = data.payments.find((p) => p.razorpay_order_id === opts.trackOrderId);
+        if (tracked?.status === 'failed') {
+          stopOrderPolling();
+          try {
+            activeRazorpayRef.current?.close?.();
+          } catch {
+            // ignore if modal already closed
+          }
+          activeRazorpayRef.current = null;
+          setLoadingPlanId(null);
+          setError(tracked.error_reason || 'Payment failed in Razorpay. Please try again.');
+          return true;
+        }
       }
+
+      if (!opts.silent) {
+        if (data.payments?.some((p) => p.status === 'created')) {
+          setSuccessMsg(
+            'Razorpay has not confirmed completion yet. If money was debited via UPI/netbanking, wait 30 seconds and click sync again.'
+          );
+        } else {
+          setSuccessMsg('Order statuses refreshed from Razorpay. Select any plan above to pay.');
+        }
+      }
+      return false;
     } catch {
-      setError('Network error while checking Razorpay order status.');
+      if (!opts.silent) {
+        setError('Network error while checking Razorpay order status.');
+      }
+      return false;
+    } finally {
+      pollInFlightRef.current = false;
+    }
+  }
+
+  function startOrderPolling(orderId: string) {
+    stopOrderPolling();
+    activeOrderIdRef.current = orderId;
+    let ticks = 0;
+    pollTimerRef.current = setInterval(() => {
+      ticks += 1;
+      if (ticks > 42 || activeOrderIdRef.current !== orderId) {
+        stopOrderPolling();
+        return;
+      }
+      void syncOrdersOnce({ silent: true, trackOrderId: orderId });
+    }, 6000);
+  }
+
+  async function handleSyncPending() {
+    if (isSyncing || !razorpayConfigured) return;
+    setError(null);
+    setSuccessMsg(null);
+    setIsSyncing(true);
+
+    try {
+      await syncOrdersOnce({ silent: false });
     } finally {
       setIsSyncing(false);
     }
@@ -177,7 +251,12 @@ export default function BillingCheckoutClient({
         },
         modal: {
           ondismiss: () => {
+            stopOrderPolling();
+            activeRazorpayRef.current = null;
             setLoadingPlanId(null);
+            if (orderData.orderId) {
+              void syncOrdersOnce({ silent: true, trackOrderId: orderData.orderId });
+            }
           },
         },
         handler: async (response: {
@@ -185,6 +264,8 @@ export default function BillingCheckoutClient({
           razorpay_payment_id?: string;
           razorpay_signature?: string;
         }) => {
+          stopOrderPolling();
+          activeRazorpayRef.current = null;
           try {
             const verifyRes = await fetch('/api/billing/verify', {
               method: 'POST',
@@ -224,6 +305,8 @@ export default function BillingCheckoutClient({
       });
 
       rzp.on('payment.failed', (failurePayload: unknown) => {
+        stopOrderPolling();
+        activeRazorpayRef.current = null;
         const desc =
           typeof failurePayload === 'object' &&
           failurePayload !== null &&
@@ -234,9 +317,14 @@ export default function BillingCheckoutClient({
             : 'Payment was declined or cancelled.';
         setError(desc);
         setLoadingPlanId(null);
+        if (orderData.orderId) {
+          void syncOrdersOnce({ silent: true, trackOrderId: orderData.orderId });
+        }
       });
 
+      activeRazorpayRef.current = rzp;
       rzp.open();
+      startOrderPolling(orderData.orderId);
     } catch {
       setError('Network error while connecting to Razorpay.');
       setLoadingPlanId(null);
