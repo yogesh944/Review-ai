@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuthenticatedBrand } from '@/lib/auth';
+import { requirePaidBrand } from '@/lib/auth';
 import { DEFAULT_BRAND_MONTHLY_QUOTA, MAX_STORES_PER_ACCOUNT } from '@/lib/constants';
 import {
   countStoresForOwner,
@@ -10,7 +10,7 @@ import { getSupabaseAdmin } from '@/lib/supabase';
 import { brandStoreFormSchema } from '@/lib/validation';
 
 export async function GET(request: Request) {
-  const auth = await requireAuthenticatedBrand(request);
+  const auth = await requirePaidBrand(request);
   if (!auth.ok) return auth.response;
 
   const { user } = auth.context;
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAuthenticatedBrand(request);
+  const auth = await requirePaidBrand(request);
   if (!auth.ok) return auth.response;
 
   const { user } = auth.context;

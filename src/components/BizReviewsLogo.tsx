@@ -9,20 +9,20 @@ export function BizReviewsLogo({
 }) {
   const heightClass =
     size === 'sm'
-      ? 'h-8'
+      ? 'h-6 sm:h-7'
       : size === 'lg'
-        ? 'h-11 sm:h-12'
-        : 'h-9 sm:h-10';
+        ? 'h-9 sm:h-10'
+        : 'h-7 sm:h-8';
 
   return (
     <span className={`inline-flex items-center shrink-0 ${className}`}>
       <Image
         src="/bizreviews-pill.png"
         alt="BizReviews"
-        width={1020}
-        height={250}
+        width={1000}
+        height={190}
         priority
-        className={`${heightClass} w-auto rounded-full shadow-sm shadow-[#1C1B18]/15`}
+        className={`${heightClass} w-auto object-contain`}
       />
     </span>
   );

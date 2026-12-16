@@ -1,6 +1,12 @@
 import type { BrandProfile } from './types';
 
-const ALLOWED_REDIRECT_PREFIXES = ['/admin', '/onboarding', '/super-admin', '/reset-password'];
+const ALLOWED_REDIRECT_PREFIXES = [
+  '/admin',
+  '/billing',
+  '/onboarding',
+  '/super-admin',
+  '/reset-password',
+];
 
 export function parseSuperAdminEmails(raw = process.env.SUPERADMIN_EMAILS ?? ''): Set<string> {
   const emails = new Set<string>();

@@ -1,7 +1,5 @@
-import Link from 'next/link';
 import { Plus_Jakarta_Sans } from 'next/font/google';
-import { ArrowLeft } from 'lucide-react';
-import { BizReviewsLogo } from '@/components/BizReviewsLogo';
+import { HomeNavbar } from '@/components/HomeNavbar';
 import { SiteFooter } from '@/components/SiteFooter';
 import { getAuthenticatedSessionContext } from '@/lib/auth';
 
@@ -24,24 +22,14 @@ export async function LegalPageShell({
 }) {
   const session = await getAuthenticatedSessionContext().catch(() => null);
   const primaryHref = session ? '/admin' : '/signup';
-  const primaryLabel = session ? 'Open Brand Dashboard' : 'Register your brand free';
+  const primaryLabel = session ? 'Open Brand Dashboard' : 'Get started · from ₹699';
 
   return (
     <div id="top" className={`${font.className} min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased flex flex-col`}>
-      <header className="sticky top-0 z-40 w-full border-b border-[#E7E4DA] bg-[#FBFAF6]/95 backdrop-blur">
-        <nav className={`${pageContainer} flex h-16 items-center justify-between gap-3`}>
-          <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
-            <BizReviewsLogo size="md" />
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DAD6C9] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1C1B18] transition-colors hover:bg-[#F3F1E8]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back to home</span>
-          </Link>
-        </nav>
-      </header>
+      <HomeNavbar
+        isSignedIn={Boolean(session)}
+        isSuperAdmin={Boolean(session?.isSuperAdmin)}
+      />
 
       <main className={`${pageContainer} flex-1 py-12 sm:py-16`}>
         <div className="max-w-3xl space-y-8">

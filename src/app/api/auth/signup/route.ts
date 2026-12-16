@@ -1,5 +1,12 @@
 import { NextResponse } from 'next/server';
-import { ensureProfileForUser, isSameOriginRequest, resolveSafeOrigin } from '@/lib/auth';
+import {
+  canAccessSuperAdmin,
+  ensureProfileForUser,
+  isSameOriginRequest,
+  isUserEmailVerified,
+  resolveSafeOrigin,
+} from '@/lib/auth';
+import { getEffectivePlanState } from '@/lib/billing';
 import { checkSignupRateLimit, getClientIp } from '@/lib/rate-limit';
 import { isSchemaMigrationMissingError } from '@/lib/stores';
 import { createSupabaseRouteClient, isSupabaseAuthConfigured } from '@/lib/supabase';
@@ -83,9 +90,17 @@ export async function POST(request: Request) {
   const isDuplicateObfuscated =
     Boolean(data.user) && Array.isArray(data.user?.identities) && data.user!.identities!.length === 0;
 
+  let redirectTo = '/billing';
   if (!isDuplicateObfuscated && data.user) {
     try {
-      await ensureProfileForUser(data.user);
+      const profile = await ensureProfileForUser(data.user);
+      const emailVerified = isUserEmailVerified(data.user);
+      const superAdmin = canAccessSuperAdmin(profile, emailVerified);
+      if (superAdmin) {
+        redirectTo = '/super-admin';
+      } else if (getEffectivePlanState(profile, false).hasAccess) {
+        redirectTo = '/admin';
+      }
     } catch (err) {
       if (!isSchemaMigrationMissingError(err)) {
         console.error('Signup profile sync failed:', err);
@@ -97,7 +112,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       ok: true,
       needsEmailVerification: false,
-      redirectTo: '/admin',
+      redirectTo,
     });
     return cookiesJar.applyToResponse(response);
   }

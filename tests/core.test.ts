@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import test from 'node:test';
 import { pickAngleAndSeed } from '../src/lib/angles';
+import {
+  BILLING_PLANS,
+  computeNewPlanExpiry,
+  findLatestFailureReason,
+  formatInrFromPaise,
+  getBillingPlan,
+  getEffectivePlanState,
+  selectFulfillableRazorpayPayment,
+} from '../src/lib/billing';
+import {
+  verifyRazorpayCheckoutSignature,
+  verifyRazorpayWebhookSignature,
+} from '../src/lib/razorpay-crypto';
 import {
   canAccessSuperAdmin,
   isConfiguredSuperAdminEmail,
@@ -708,4 +722,155 @@ test('super-admin usage series and quota progress helpers aggregate 14-day event
   assert.equal(getQuotaProgress(480, 500).pct, 96);
   assert.equal(getQuotaProgress(480, 500).barClass, 'bg-red-600');
   assert.equal(getQuotaProgress(400, 500).barClass, 'bg-[#D4BE00]');
+});
+
+test('Razorpay billing plans, HMAC signatures, expiry stacking, and plan access locks', () => {
+  assert.equal(BILLING_PLANS.length, 3);
+  assert.equal(getBillingPlan('monthly_1m')?.priceInr, 699);
+  assert.equal(getBillingPlan('monthly_1m')?.amountPaise, 69900);
+  assert.equal(getBillingPlan('monthly_1m')?.durationDays, 30);
+  assert.equal(getBillingPlan('half_yearly_6m')?.priceInr, 4999);
+  assert.equal(getBillingPlan('half_yearly_6m')?.amountPaise, 499900);
+  assert.equal(getBillingPlan('half_yearly_6m')?.durationDays, 180);
+  assert.equal(getBillingPlan('annual_1y')?.priceInr, 9999);
+  assert.equal(getBillingPlan('annual_1y')?.amountPaise, 999900);
+  assert.equal(getBillingPlan('annual_1y')?.durationDays, 365);
+  assert.equal(getBillingPlan('unknown_plan'), null);
+  assert.equal(formatInrFromPaise(69900), '₹699');
+  assert.equal(formatInrFromPaise(499900), '₹4,999');
+  assert.equal(formatInrFromPaise(999900), '₹9,999');
+
+  const now = new Date('2026-12-15T12:00:00.000Z');
+
+  // Unpaid account locks both admin and QR
+  const unpaidState = getEffectivePlanState(
+    { plan_status: 'unpaid', plan_tier: null, plan_expires_at: null, paid_at: null },
+    false,
+    now
+  );
+  assert.equal(unpaidState.hasAccess, false);
+  assert.equal(unpaidState.status, 'unpaid');
+
+  // Active future expiry unlocks both admin and QR
+  const activeState = getEffectivePlanState(
+    {
+      plan_status: 'active',
+      plan_tier: 'monthly_1m',
+      plan_expires_at: '2026-12-25T12:00:00.000Z',
+      paid_at: '2026-12-01T12:00:00.000Z',
+    },
+    false,
+    now
+  );
+  assert.equal(activeState.hasAccess, true);
+  assert.equal(activeState.daysRemaining, 10);
+  assert.equal(activeState.isExpired, false);
+
+  // Past plan_expires_at expires active plan cleanly and locks access
+  const expiredState = getEffectivePlanState(
+    {
+      plan_status: 'active',
+      plan_tier: 'monthly_1m',
+      plan_expires_at: '2026-12-10T12:00:00.000Z',
+      paid_at: '2026-11-10T12:00:00.000Z',
+    },
+    false,
+    now
+  );
+  assert.equal(expiredState.hasAccess, false);
+  assert.equal(expiredState.status, 'expired');
+  assert.equal(expiredState.isExpired, true);
+
+  // Super-admin always keeps access regardless of billing row
+  const superState = getEffectivePlanState(
+    { plan_status: 'unpaid', plan_tier: null, plan_expires_at: null, paid_at: null },
+    true,
+    now
+  );
+  assert.equal(superState.hasAccess, true);
+  assert.equal(superState.status, 'superadmin');
+
+  // Renewing before expiry stacks days cleanly on top of current expiry
+  const stacked = computeNewPlanExpiry('2026-12-25T12:00:00.000Z', 180, now);
+  assert.equal(stacked.grantedFromIso, '2026-12-25T12:00:00.000Z');
+  assert.equal(
+    Date.parse(stacked.expiresAtIso),
+    Date.parse('2026-12-25T12:00:00.000Z') + 180 * 24 * 60 * 60 * 1000
+  );
+
+  // Razorpay Checkout & Webhook HMAC-SHA256 verification
+  const secret = 'rzp_test_secret_12345';
+  const orderId = 'order_Test123';
+  const paymentId = 'pay_Test456';
+  const checkoutSig = crypto
+    .createHmac('sha256', secret)
+    .update(`${orderId}|${paymentId}`)
+    .digest('hex');
+
+  assert.equal(
+    verifyRazorpayCheckoutSignature({ orderId, paymentId, signature: checkoutSig, keySecret: secret }),
+    true
+  );
+  assert.equal(
+    verifyRazorpayCheckoutSignature({ orderId, paymentId, signature: 'bad_sig', keySecret: secret }),
+    false
+  );
+
+  const rawBody = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: { id: paymentId } } } });
+  const webhookSecret = 'whsec_test_987';
+  const webhookSig = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
+  assert.equal(
+    verifyRazorpayWebhookSignature({ rawBody, signature: webhookSig, webhookSecret }),
+    true
+  );
+  assert.equal(
+    verifyRazorpayWebhookSignature({ rawBody: `${rawBody} `, signature: webhookSig, webhookSecret }),
+    false
+  );
+  assert.equal(sanitizeRedirectPath('/billing'), '/billing');
+});
+
+test('selectFulfillableRazorpayPayment and findLatestFailureReason handle multi-attempt Razorpay orders', () => {
+  // Prefers captured payment over older or newer failed/authorized attempts
+  const capturedMatch = selectFulfillableRazorpayPayment([
+    { id: 'pay_fail_1', status: 'failed', created_at: 100, error_description: 'Insufficient funds' },
+    { id: 'pay_auth_2', status: 'authorized', created_at: 200 },
+    { id: 'pay_cap_3', status: 'captured', created_at: 150 },
+  ]);
+  assert.equal(capturedMatch?.id, 'pay_cap_3');
+
+  // Falls back to newest authorized attempt when none captured yet
+  const authMatch = selectFulfillableRazorpayPayment([
+    { id: 'pay_auth_old', status: 'authorized', created_at: 100 },
+    { id: 'pay_auth_new', status: 'authorized', created_at: 300 },
+  ]);
+  assert.equal(authMatch?.id, 'pay_auth_new');
+
+  // Empty or non-fulfillable attempts return null
+  assert.equal(selectFulfillableRazorpayPayment([]), null);
+  assert.equal(
+    selectFulfillableRazorpayPayment([{ id: 'pay_fail', status: 'failed', created_at: 100 }]),
+    null
+  );
+
+  // Only marks failed when every attempt on the order is in 'failed' state
+  assert.equal(findLatestFailureReason([]), null);
+  assert.equal(
+    findLatestFailureReason([
+      { id: 'pay_fail', status: 'failed', created_at: 100, error_description: 'UPI declined' },
+      { id: 'pay_pending', status: 'created', created_at: 200 },
+    ]),
+    null
+  );
+  assert.equal(
+    findLatestFailureReason([
+      { id: 'pay_old', status: 'failed', created_at: 100, error_description: 'Old error' },
+      { id: 'pay_new', status: 'failed', created_at: 200, error_description: 'UPI PIN incorrect' },
+    ]),
+    'UPI PIN incorrect'
+  );
+  assert.equal(
+    findLatestFailureReason([{ id: 'pay_noreason', status: 'failed', created_at: 100 }]),
+    'Payment failed'
+  );
 });

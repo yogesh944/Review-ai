@@ -1,6 +1,6 @@
 import dns from 'node:dns/promises';
 import { NextResponse } from 'next/server';
-import { requireAuthenticatedBrand } from '@/lib/auth';
+import { requirePaidBrand } from '@/lib/auth';
 import { detectImageMimeFromBytes, isPrivateOrReservedIp } from '@/lib/image-sniffer';
 
 export const runtime = 'nodejs';
@@ -35,7 +35,7 @@ async function resolvesToSafePublicIp(hostname: string): Promise<boolean> {
 }
 
 export async function GET(request: Request) {
-  const auth = await requireAuthenticatedBrand(request);
+  const auth = await requirePaidBrand(request);
   if (!auth.ok) return auth.response;
 
   const { searchParams } = new URL(request.url);

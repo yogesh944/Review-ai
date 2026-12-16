@@ -14,8 +14,11 @@ export function isSchemaMigrationMissingError(error: unknown): boolean {
   const msg = (error instanceof Error ? error.message : String(error ?? '')).toLowerCase();
   return (
     msg.includes('public.profiles') ||
+    msg.includes('public.payments') ||
     msg.includes('relation "profiles"') ||
+    msg.includes('relation "payments"') ||
     msg.includes('owner_id') ||
+    msg.includes('plan_status') ||
     msg.includes('schema cache') ||
     msg.includes('42p01') ||
     msg.includes('42703')

@@ -6,6 +6,12 @@ export type UserRole = 'brand' | 'superadmin';
 
 export type AuthProvider = 'google' | 'email';
 
+export type PlanStatus = 'unpaid' | 'active' | 'comped' | 'expired' | 'cancelled';
+
+export type PlanTier = 'monthly_1m' | 'half_yearly_6m' | 'annual_1y';
+
+export type PaymentStatus = 'created' | 'captured' | 'failed' | 'refunded';
+
 export interface BrandProfile {
   id: string;
   email: string;
@@ -20,6 +26,40 @@ export interface BrandProfile {
   onboarding_completed: boolean;
   last_seen_at: string | null;
   created_at: string;
+  plan_status?: PlanStatus;
+  plan_tier?: PlanTier | null;
+  plan_expires_at?: string | null;
+  paid_at?: string | null;
+  razorpay_customer_id?: string | null;
+}
+
+export interface EffectivePlanState {
+  hasAccess: boolean;
+  status: PlanStatus | 'superadmin';
+  planTier: PlanTier | null;
+  expiresAt: string | null;
+  daysRemaining: number | null;
+  isExpired: boolean;
+  isComped: boolean;
+}
+
+export interface PaymentRecord {
+  id: string;
+  user_id: string;
+  plan_tier: PlanTier;
+  amount_paise: number;
+  currency: string;
+  duration_days: number;
+  razorpay_order_id: string;
+  razorpay_payment_id: string | null;
+  status: PaymentStatus;
+  signature_verified: boolean;
+  verified_via: string | null;
+  granted_from: string | null;
+  granted_until: string | null;
+  error_reason: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Store {
@@ -81,6 +121,12 @@ export interface SuperAdminOverview {
   copies30d: number;
   whatsapp30d: number;
   suggestionsThisMonth: number;
+  paidBrandsCount: number;
+  compedBrandsCount: number;
+  expiredBrandsCount: number;
+  unpaidBrandsCount: number;
+  totalRevenuePaise: number;
+  revenue30dPaise: number;
 }
 
 export interface SuperAdminSnapshot {
@@ -114,4 +160,5 @@ export interface SuperAdminBrandDetail {
   totals: BrandUsageTotals;
   dailyUsage14d: DailyUsagePoint[];
   recentEvents: ActivityEvent[];
+  payments: PaymentRecord[];
 }

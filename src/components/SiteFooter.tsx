@@ -73,6 +73,11 @@ export function SiteFooter({
                 </Link>
               </li>
               <li>
+                <Link href="/#pricing" className={linkClass}>
+                  Pricing (₹699 – ₹9,999)
+                </Link>
+              </li>
+              <li>
                 <Link href={primaryHref} className={linkClass}>
                   {primaryLabel}
                   <ArrowUpRight className="h-3.5 w-3.5 text-[#6B675E]" />

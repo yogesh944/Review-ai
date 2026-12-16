@@ -97,6 +97,7 @@ export const config = {
   matcher: [
     '/admin',
     '/admin/:path*',
+    '/billing',
     '/onboarding',
     '/super-admin',
     '/super-admin/:path*',
@@ -104,6 +105,7 @@ export const config = {
     '/signup',
     '/reset-password',
     '/api/admin/:path*',
+    '/api/billing/:path*',
     '/api/super-admin/:path*',
     '/api/onboarding',
     '/api/auth/reset-password',

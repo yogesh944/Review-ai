@@ -17,7 +17,12 @@ create table if not exists public.profiles (
   role text not null default 'brand' check (role in ('brand', 'superadmin')),
   onboarding_completed boolean not null default false,
   last_seen_at timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  plan_status text not null default 'unpaid' check (plan_status in ('unpaid', 'active', 'comped', 'expired', 'cancelled')),
+  plan_tier text check (plan_tier is null or plan_tier in ('monthly_1m', 'half_yearly_6m', 'annual_1y')),
+  plan_expires_at timestamptz,
+  paid_at timestamptz,
+  razorpay_customer_id text
 );
 
 -- 2. Stores table (1 store allowed per brand account)
@@ -54,7 +59,66 @@ create table if not exists public.recent_suggestions (
   created_at timestamptz default now()
 );
 
+-- 5. Razorpay payment & subscription entitlement ledger
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  plan_tier text not null check (plan_tier in ('monthly_1m', 'half_yearly_6m', 'annual_1y')),
+  amount_paise int not null check (amount_paise > 0),
+  currency text not null default 'INR',
+  duration_days int not null check (duration_days > 0),
+  razorpay_order_id text not null unique,
+  razorpay_payment_id text unique,
+  status text not null default 'created' check (status in ('created', 'captured', 'failed', 'refunded')),
+  signature_verified boolean not null default false,
+  verified_via text,
+  granted_from timestamptz,
+  granted_until timestamptz,
+  error_reason text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- Safe incremental migrations for existing projects
+alter table public.profiles add column if not exists plan_status text not null default 'unpaid';
+alter table public.profiles add column if not exists plan_tier text;
+alter table public.profiles add column if not exists plan_expires_at timestamptz;
+alter table public.profiles add column if not exists paid_at timestamptz;
+alter table public.profiles add column if not exists razorpay_customer_id text;
+
+do $$
+begin
+  if exists (
+    select 1 from pg_constraint
+    where conname = 'profiles_plan_status_check' and conrelid = 'public.profiles'::regclass
+  ) then
+    alter table public.profiles drop constraint profiles_plan_status_check;
+  end if;
+  alter table public.profiles
+    add constraint profiles_plan_status_check
+    check (plan_status in ('unpaid', 'active', 'comped', 'expired', 'cancelled'));
+
+  if exists (
+    select 1 from pg_constraint
+    where conname = 'profiles_plan_tier_check' and conrelid = 'public.profiles'::regclass
+  ) then
+    alter table public.profiles drop constraint profiles_plan_tier_check;
+  end if;
+  alter table public.profiles
+    add constraint profiles_plan_tier_check
+    check (plan_tier is null or plan_tier in ('monthly_1m', 'half_yearly_6m', 'annual_1y'));
+
+  if exists (
+    select 1 from pg_constraint
+    where conname = 'payments_plan_tier_check' and conrelid = 'public.payments'::regclass
+  ) then
+    alter table public.payments drop constraint payments_plan_tier_check;
+  end if;
+  alter table public.payments
+    add constraint payments_plan_tier_check
+    check (plan_tier in ('monthly_1m', 'half_yearly_6m', 'annual_1y'));
+end $$;
+
 alter table public.stores add column if not exists whatsapp_number text;
 alter table public.stores
   add column if not exists owner_id uuid references public.profiles(id) on delete cascade;
@@ -183,11 +247,18 @@ create index if not exists idx_events_created_at
 create index if not exists idx_recent_suggestions_store_created
   on public.recent_suggestions (store_id, created_at desc, id desc);
 
+create index if not exists idx_payments_user_created
+  on public.payments (user_id, created_at desc);
+
+create index if not exists idx_payments_status_created
+  on public.payments (status, created_at desc);
+
 -- Lock down direct browser/PostgREST access via RLS; server routes use authenticated SSR + service_role key
 alter table public.profiles enable row level security;
 alter table public.stores enable row level security;
 alter table public.events enable row level security;
 alter table public.recent_suggestions enable row level security;
+alter table public.payments enable row level security;
 
 -- Enable Supabase Realtime change streaming for live admin & super-admin dashboards
 do $$

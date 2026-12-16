@@ -34,6 +34,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    const { user, isSuperAdmin, planState } = auth.context;
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('profiles')
@@ -53,7 +54,13 @@ export async function POST(request: Request) {
       throw new Error(error.message);
     }
 
-    return NextResponse.json({ ok: true, profile: data });
+    const redirectTo = isSuperAdmin
+      ? '/super-admin'
+      : planState.hasAccess
+        ? '/admin'
+        : '/billing';
+
+    return NextResponse.json({ ok: true, profile: data, redirectTo });
   } catch (error) {
     console.error('POST /api/onboarding failed:', error);
     return NextResponse.json({ error: 'Failed to save brand profile.' }, { status: 500 });

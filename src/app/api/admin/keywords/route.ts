@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { requireAuthenticatedBrand } from '@/lib/auth';
+import { requirePaidBrand } from '@/lib/auth';
 import { generateRecommendedKeywordsFromGemini } from '@/lib/gemini';
 import { checkKeywordRateLimit } from '@/lib/rate-limit';
 import { recommendKeywordsSchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
-  const auth = await requireAuthenticatedBrand(request);
+  const auth = await requirePaidBrand(request);
   if (!auth.ok) return auth.response;
 
   const rateLimit = checkKeywordRateLimit(`kw:${auth.context.user.id}`);

@@ -1,10 +1,12 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import BrandCardShell from '@/components/BrandCardShell';
 import ReviewHelperClient from '@/components/ReviewHelperClient';
 import { checkScanRateLimit, getClientIp } from '@/lib/rate-limit';
 import { normalizeAccentColor } from '@/lib/slug';
-import { getStoreBySlug, logEvent } from '@/lib/stores';
+import { getStoreBySlug, getStoreWithAccessBySlug, logEvent } from '@/lib/stores';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,10 +32,46 @@ export default async function CustomerReviewPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const store = await getStoreBySlug(slug);
+  const access = await getStoreWithAccessBySlug(slug);
 
-  if (!store) {
+  if (!access) {
     notFound();
+  }
+
+  const { store, qrActive, lockReason } = access;
+
+  if (!qrActive) {
+    return (
+      <BrandCardShell
+        badge="QR Paused"
+        title={`${store.name} QR link is currently paused`}
+        actions={
+          <>
+            <Link
+              href="/billing"
+              className="rounded-lg bg-[#1C1B18] hover:bg-[#35332D] px-5 py-2.5 text-sm font-semibold text-white transition-colors"
+            >
+              Renew Brand Plan
+            </Link>
+            <Link
+              href="/"
+              className="rounded-lg border border-[#DAD6C9] bg-white hover:bg-[#F3F1E8] px-5 py-2.5 text-sm font-semibold text-[#1C1B18] transition-colors"
+            >
+              BizReviews Home
+            </Link>
+          </>
+        }
+      >
+        <p>
+          {lockReason === 'expired'
+            ? 'This store’s BizReviews subscription has expired, so customer review drafts and QR links are temporarily locked.'
+            : 'This store’s BizReviews subscription is not active yet, so the customer QR page is locked.'}
+        </p>
+        <p className="mt-2">
+          If you manage <strong>{store.name}</strong>, sign in and renew your plan in Billing to reactivate this QR code immediately.
+        </p>
+      </BrandCardShell>
+    );
   }
 
   try {

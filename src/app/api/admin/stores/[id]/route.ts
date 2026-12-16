@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAuthenticatedBrand } from '@/lib/auth';
+import { requirePaidBrand } from '@/lib/auth';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { brandStoreFormSchema } from '@/lib/validation';
 
@@ -10,7 +10,7 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAuthenticatedBrand(request);
+  const auth = await requirePaidBrand(request);
   if (!auth.ok) return auth.response;
 
   const { user } = auth.context;
@@ -67,7 +67,7 @@ export async function DELETE(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAuthenticatedBrand(request);
+  const auth = await requirePaidBrand(request);
   if (!auth.ok) return auth.response;
 
   const { user } = auth.context;

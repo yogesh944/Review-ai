@@ -58,13 +58,16 @@ export default function OnboardingClient({ profile }: { profile: BrandProfile })
           country,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        redirectTo?: string;
+      };
       if (!res.ok) {
         setError(data.error || 'Could not save your brand profile.');
         return;
       }
 
-      router.push('/admin');
+      router.push(data.redirectTo || '/billing');
       router.refresh();
     } catch {
       setError('Network error while saving profile.');

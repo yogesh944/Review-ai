@@ -5,6 +5,7 @@ import {
   isSameOriginRequest,
   isUserEmailVerified,
 } from '@/lib/auth';
+import { getEffectivePlanState } from '@/lib/billing';
 import {
   checkLoginRateLimit,
   clearLoginFailures,
@@ -99,10 +100,15 @@ export async function POST(request: Request) {
   try {
     const profile = await ensureProfileForUser(data.user);
     const emailVerified = isUserEmailVerified(data.user);
-    if (!profile.onboarding_completed) {
-      redirectTo = '/onboarding';
-    } else if (canAccessSuperAdmin(profile, emailVerified)) {
+    const isSuperAdmin = canAccessSuperAdmin(profile, emailVerified);
+    const planState = getEffectivePlanState(profile, isSuperAdmin);
+
+    if (isSuperAdmin) {
       redirectTo = '/super-admin';
+    } else if (!profile.onboarding_completed) {
+      redirectTo = '/onboarding';
+    } else if (!planState.hasAccess) {
+      redirectTo = '/billing';
     }
   } catch (err) {
     if (!isSchemaMigrationMissingError(err)) {

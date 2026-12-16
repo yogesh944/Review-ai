@@ -23,6 +23,12 @@ export default async function OnboardingPage() {
   }
 
   if (session.profile.onboarding_completed) {
+    if (session.isSuperAdmin) {
+      redirect('/super-admin');
+    }
+    if (!session.planState.hasAccess) {
+      redirect('/billing');
+    }
     redirect('/admin');
   }
 

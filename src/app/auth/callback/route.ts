@@ -6,6 +6,7 @@ import {
   resolveSafeOrigin,
   sanitizeRedirectPath,
 } from '@/lib/auth';
+import { getEffectivePlanState } from '@/lib/billing';
 import { isSchemaMigrationMissingError } from '@/lib/stores';
 import { createSupabaseRouteClient, isSupabaseAuthConfigured } from '@/lib/supabase';
 
@@ -52,12 +53,15 @@ export async function GET(request: Request) {
     const profile = await ensureProfileForUser(user);
     const emailVerified = isUserEmailVerified(user);
     const isSuperAdmin = canAccessSuperAdmin(profile, emailVerified);
+    const planState = getEffectivePlanState(profile, isSuperAdmin);
 
     let destination = '/admin';
     if (!profile.onboarding_completed) {
       destination = '/onboarding';
     } else if (nextPath === '/super-admin' && isSuperAdmin) {
       destination = '/super-admin';
+    } else if (!planState.hasAccess) {
+      destination = '/billing';
     } else if (nextPath !== '/onboarding') {
       destination = nextPath;
     }

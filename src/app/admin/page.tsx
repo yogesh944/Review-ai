@@ -26,6 +26,10 @@ export default async function AdminDashboardPage() {
     redirect('/onboarding');
   }
 
+  if (!session.planState.hasAccess) {
+    redirect('/billing');
+  }
+
   try {
     const { stores, events } = await getAdminDashboardSnapshotForOwner(session.user.id);
     return (
@@ -34,6 +38,7 @@ export default async function AdminDashboardPage() {
         initialEvents={events}
         profile={session.profile}
         isSuperAdmin={session.isSuperAdmin}
+        planState={session.planState}
       />
     );
   } catch (error) {

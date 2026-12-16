@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { checkEventRateLimit, getClientIp } from '@/lib/rate-limit';
-import { getStoreBySlug, logEvent } from '@/lib/stores';
+import { getStoreWithAccessBySlug, logEvent } from '@/lib/stores';
 import { eventInputSchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -29,12 +29,18 @@ export async function POST(request: Request) {
   }
 
   try {
-    const store = await getStoreBySlug(parsed.data.slug);
-    if (!store) {
+    const access = await getStoreWithAccessBySlug(parsed.data.slug);
+    if (!access) {
       return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
     }
+    if (!access.qrActive) {
+      return NextResponse.json(
+        { error: 'This store QR link is currently paused.' },
+        { status: 403 }
+      );
+    }
 
-    await logEvent(store.id, parsed.data.type, parsed.data.rating ?? null);
+    await logEvent(access.store.id, parsed.data.type, parsed.data.rating ?? null);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('POST /api/event failed:', error);

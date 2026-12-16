@@ -1,4 +1,4 @@
-import { requireAuthenticatedBrand } from '@/lib/auth';
+import { requirePaidBrand } from '@/lib/auth';
 import { getAdminDashboardSnapshotForOwner } from '@/lib/stores';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
-  const auth = await requireAuthenticatedBrand(request);
+  const auth = await requirePaidBrand(request);
   if (!auth.ok) return auth.response;
 
   const ownerId = auth.context.user.id;

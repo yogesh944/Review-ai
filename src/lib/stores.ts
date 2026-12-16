@@ -1,3 +1,6 @@
+import { isConfiguredSuperAdminEmail } from './auth-utils';
+import { getEffectivePlanState } from './billing';
+import { listPaymentsForUser } from './razorpay';
 import { getSupabaseAdmin } from './supabase';
 import {
   isNextControlFlowError,
@@ -32,6 +35,64 @@ export async function getStoreBySlug(slug: string): Promise<Store | null> {
     throw new Error(`Failed to load store: ${error.message}`);
   }
   return data as Store | null;
+}
+
+export interface StoreAccessResult {
+  store: Store;
+  qrActive: boolean;
+  lockReason: 'unpaid' | 'expired' | 'cancelled' | null;
+}
+
+/**
+ * Loads a store by slug and checks whether its owner still has active billing access.
+ * Legacy unassigned stores (owner_id IS NULL) remain active until linked to a brand account.
+ */
+export async function getStoreWithAccessBySlug(slug: string): Promise<StoreAccessResult | null> {
+  const store = await getStoreBySlug(slug);
+  if (!store) return null;
+
+  if (!store.owner_id) {
+    return { store, qrActive: true, lockReason: null };
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data: ownerData, error: ownerErr } = await supabase
+    .from('profiles')
+    .select('id, email, role, plan_status, plan_tier, plan_expires_at, paid_at')
+    .eq('id', store.owner_id)
+    .maybeSingle();
+
+  if (ownerErr) {
+    throw new Error(`Failed to verify store subscription status: ${ownerErr.message}`);
+  }
+
+  const owner = ownerData as Pick<
+    BrandProfile,
+    'id' | 'email' | 'role' | 'plan_status' | 'plan_tier' | 'plan_expires_at' | 'paid_at'
+  > | null;
+
+  if (!owner) {
+    return { store, qrActive: false, lockReason: 'unpaid' };
+  }
+
+  const isOwnerSuperAdmin =
+    owner.role === 'superadmin' && isConfiguredSuperAdminEmail(owner.email);
+  const planState = getEffectivePlanState(owner, isOwnerSuperAdmin);
+
+  if (planState.hasAccess) {
+    return { store, qrActive: true, lockReason: null };
+  }
+
+  return {
+    store,
+    qrActive: false,
+    lockReason:
+      planState.isExpired
+        ? 'expired'
+        : planState.status === 'cancelled'
+          ? 'cancelled'
+          : 'unpaid',
+  };
 }
 
 export async function logEvent(
@@ -348,7 +409,7 @@ function buildBreakdown(values: Array<string | null | undefined>, fallbackLabel:
 export async function getSuperAdminSnapshot(): Promise<SuperAdminSnapshot> {
   const supabase = getSupabaseAdmin();
 
-  const [profilesRes, storesRes, recentEventsRes] = await Promise.all([
+  const [profilesRes, storesRes, recentEventsRes, capturedPaymentsRes] = await Promise.all([
     supabase.from('profiles').select('*').order('created_at', { ascending: false }),
     supabase.from('stores').select('*').order('created_at', { ascending: false }),
     supabase
@@ -357,6 +418,10 @@ export async function getSuperAdminSnapshot(): Promise<SuperAdminSnapshot> {
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .limit(20),
+    supabase
+      .from('payments')
+      .select('amount_paise, created_at')
+      .eq('status', 'captured'),
   ]);
 
   if (profilesRes.error) {
@@ -367,6 +432,9 @@ export async function getSuperAdminSnapshot(): Promise<SuperAdminSnapshot> {
   }
   if (recentEventsRes.error) {
     throw new Error(`Failed to load platform events: ${recentEventsRes.error.message}`);
+  }
+  if (capturedPaymentsRes.error) {
+    throw new Error(`Failed to load platform payments: ${capturedPaymentsRes.error.message}`);
   }
 
   const profiles = (profilesRes.data ?? []) as BrandProfile[];
@@ -404,6 +472,10 @@ export async function getSuperAdminSnapshot(): Promise<SuperAdminSnapshot> {
   let activeBrands30d = 0;
   let googleSignups = 0;
   let emailSignups = 0;
+  let paidBrandsCount = 0;
+  let compedBrandsCount = 0;
+  let expiredBrandsCount = 0;
+  let unpaidBrandsCount = 0;
 
   for (const row of brands) {
     const createdMs = new Date(row.profile.created_at).getTime();
@@ -412,6 +484,16 @@ export async function getSuperAdminSnapshot(): Promise<SuperAdminSnapshot> {
     if (row.profile.onboarding_completed) onboardedUsers += 1;
     if (row.profile.auth_provider === 'google') googleSignups += 1;
     else emailSignups += 1;
+
+    const isOwnerSuper =
+      row.profile.role === 'superadmin' && isConfiguredSuperAdminEmail(row.profile.email);
+    if (!isOwnerSuper) {
+      const state = getEffectivePlanState(row.profile, false);
+      if (state.status === 'active') paidBrandsCount += 1;
+      else if (state.status === 'comped') compedBrandsCount += 1;
+      else if (state.isExpired) expiredBrandsCount += 1;
+      else unpaidBrandsCount += 1;
+    }
 
     if (
       row.store &&
@@ -422,6 +504,17 @@ export async function getSuperAdminSnapshot(): Promise<SuperAdminSnapshot> {
         0
     ) {
       activeBrands30d += 1;
+    }
+  }
+
+  let totalRevenuePaise = 0;
+  let revenue30dPaise = 0;
+  for (const p of capturedPaymentsRes.data ?? []) {
+    const amt = Number(p.amount_paise ?? 0);
+    if (!Number.isFinite(amt) || amt <= 0) continue;
+    totalRevenuePaise += amt;
+    if (new Date(p.created_at as string).getTime() >= thirtyDaysAgoMs) {
+      revenue30dPaise += amt;
     }
   }
 
@@ -482,6 +575,12 @@ export async function getSuperAdminSnapshot(): Promise<SuperAdminSnapshot> {
       copies30d,
       whatsapp30d,
       suggestionsThisMonth,
+      paidBrandsCount,
+      compedBrandsCount,
+      expiredBrandsCount,
+      unpaidBrandsCount,
+      totalRevenuePaise,
+      revenue30dPaise,
     },
     brands,
     unassignedStores,
@@ -587,12 +686,14 @@ export async function getSuperAdminBrandDetail(
   }
 
   if (!storeData) {
+    const payments = await listPaymentsForUser(profileId, 20);
     return {
       profile,
       store: null,
       totals: { scans: 0, suggestions: 0, copies: 0, whatsapp: 0 },
       dailyUsage14d: buildDailyUsageSeries([], 14).daily,
       recentEvents: [],
+      payments,
     };
   }
 
@@ -623,9 +724,10 @@ export async function getSuperAdminBrandDetail(
     }
   };
 
-  const [statsMap, recentEvents] = await Promise.all([
+  const [statsMap, recentEvents, payments] = await Promise.all([
     computeStoreStatsMap([rawStore], [rawStore.id]),
     listRecentEventsForStores([rawStore.id], 25, storesById),
+    listPaymentsForUser(profileId, 20),
     loadAllEvents(),
   ]);
 
@@ -638,5 +740,6 @@ export async function getSuperAdminBrandDetail(
     totals,
     dailyUsage14d: daily,
     recentEvents,
+    payments,
   };
 }

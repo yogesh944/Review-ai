@@ -9,12 +9,13 @@ import {
   resolveSafeOrigin,
   sanitizeRedirectPath,
 } from './auth-utils';
+import { getEffectivePlanState } from './billing';
 import {
   createSupabaseServerClient,
   getSupabaseAdmin,
   isSupabaseAuthConfigured,
 } from './supabase';
-import type { AuthProvider, BrandProfile, UserRole } from './types';
+import type { AuthProvider, BrandProfile, EffectivePlanState, UserRole } from './types';
 
 export {
   canAccessSuperAdmin,
@@ -136,6 +137,7 @@ export interface AuthenticatedSessionContext {
   profile: BrandProfile;
   emailVerified: boolean;
   isSuperAdmin: boolean;
+  planState: EffectivePlanState;
 }
 
 /**
@@ -162,12 +164,14 @@ export async function getAuthenticatedSessionContext(): Promise<AuthenticatedSes
   const profile = await ensureProfileForUser(user);
   const emailVerified = isUserEmailVerified(user);
   const superAdmin = canAccessSuperAdmin(profile, emailVerified);
+  const planState = getEffectivePlanState(profile, superAdmin);
 
   return {
     user,
     profile,
     emailVerified,
     isSuperAdmin: superAdmin,
+    planState,
   };
 }
 
@@ -219,13 +223,16 @@ export async function requireAuthenticatedBrand(request: Request): Promise<AuthG
   try {
     const profile = await ensureProfileForUser(user);
     const emailVerified = isUserEmailVerified(user);
+    const superAdmin = canAccessSuperAdmin(profile, emailVerified);
+    const planState = getEffectivePlanState(profile, superAdmin);
     return {
       ok: true,
       context: {
         user,
         profile,
         emailVerified,
-        isSuperAdmin: canAccessSuperAdmin(profile, emailVerified),
+        isSuperAdmin: superAdmin,
+        planState,
       },
     };
   } catch (err) {
@@ -235,6 +242,29 @@ export async function requireAuthenticatedBrand(request: Request): Promise<AuthG
       response: NextResponse.json({ error: 'Failed to verify user profile.' }, { status: 500 }),
     };
   }
+}
+
+export async function requirePaidBrand(request: Request): Promise<AuthGuardResult> {
+  const auth = await requireAuthenticatedBrand(request);
+  if (!auth.ok) return auth;
+
+  if (!auth.context.planState.hasAccess) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: auth.context.planState.isExpired
+            ? 'Your BizReviews plan has expired. Renew in Billing to unlock your Brand Desk and Store QR.'
+            : 'Please purchase a BizReviews plan in Billing to access your Brand Desk.',
+          code: 'PLAN_REQUIRED',
+          planStatus: auth.context.planState.status,
+        },
+        { status: 402 }
+      ),
+    };
+  }
+
+  return auth;
 }
 
 export async function requireSuperAdmin(request: Request): Promise<AuthGuardResult> {

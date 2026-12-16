@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { Plus_Jakarta_Sans } from 'next/font/google';
-import { ArrowRight, Languages, PenLine, QrCode, ShieldCheck, Check } from 'lucide-react';
-import { BizReviewsLogo } from '@/components/BizReviewsLogo';
+import { ArrowRight, Languages, PenLine, QrCode, Check } from 'lucide-react';
 import { GoogleIcon, GoogleReviewCard, QrStandee, WhatsAppChatCard, WhatsAppIcon } from '@/components/BrandIcons';
+import { HomeNavbar } from '@/components/HomeNavbar';
 import { SiteFooter } from '@/components/SiteFooter';
+import { BILLING_PLANS } from '@/lib/billing';
 import { getAuthenticatedSessionContext } from '@/lib/auth';
 import ProductDemo from './r/[slug]/product-demo';
 
@@ -33,43 +34,14 @@ const pageContainer = 'w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20';
 export default async function HomePage() {
   const session = await getAuthenticatedSessionContext().catch(() => null);
   const primaryHref = session ? '/admin' : '/signup';
-  const primaryLabel = session ? 'Open Brand Dashboard' : 'Register your brand free';
+  const primaryLabel = session ? 'Open Brand Dashboard' : 'Get started · from ₹699';
 
   return (
     <div id="top" className={`${font.className} min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased`}>
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 w-full border-b border-[#E7E4DA] bg-[#FBFAF6]/95 backdrop-blur">
-        <nav className={`${pageContainer} flex h-16 items-center justify-between`}>
-          <Link href="/" aria-label="BizReviews home" className="inline-flex items-center">
-            <BizReviewsLogo size="md" />
-          </Link>
-
-          <div className="hidden items-center gap-8 text-sm font-medium text-[#6B675E] md:flex">
-            <a href="#demo" className="hover:text-[#1C1B18]">Live demo</a>
-            <a href="#features" className="hover:text-[#1C1B18]">Features</a>
-            <a href="#how" className="hover:text-[#1C1B18]">How it works</a>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {session ? (
-              <>
-                {session.isSuperAdmin && (
-                  <Link href="/super-admin" aria-label="Super Admin" className={`${ghost} px-3 py-2 text-sm`}>
-                    <ShieldCheck className="h-4 w-4" />
-                    <span className="hidden sm:inline">Super Admin</span>
-                  </Link>
-                )}
-                <Link href="/admin" className={`${button} px-4 py-2 text-sm`}>Dashboard</Link>
-              </>
-            ) : (
-              <>
-                <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold hover:bg-[#F0EEE5]">Sign in</Link>
-                <Link href="/signup" className={`${button} px-4 py-2 text-sm`}>Get started</Link>
-              </>
-            )}
-          </div>
-        </nav>
-      </header>
+      <HomeNavbar
+        isSignedIn={Boolean(session)}
+        isSuperAdmin={Boolean(session?.isSuperAdmin)}
+      />
 
       <main className="w-full">
         {/* Hero */}
@@ -97,6 +69,9 @@ export default async function HomePage() {
               <Link href={primaryHref} className={`${button} px-6 py-3.5 text-sm`}>
                 {primaryLabel} <ArrowRight className="h-4 w-4" />
               </Link>
+              <a href="#pricing" className={`${ghost} px-6 py-3.5 text-sm`}>
+                See plans · ₹699 – ₹9,999
+              </a>
               {!session && (
                 <Link href="/login" className={`${ghost} px-6 py-3.5 text-sm`}>
                   <GoogleIcon className="h-4 w-4" /> Sign in with Google
@@ -105,7 +80,7 @@ export default async function HomePage() {
             </div>
 
             <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#6B675E]">
-              {['Free to start', 'Customers don’t need an app', 'You review nothing for them'].map((t) => (
+              {['Starts at ₹699 for 1 month', 'Customers don’t need an app', 'You review nothing for them'].map((t) => (
                 <li key={t} className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-[#1E8E4E]" strokeWidth={2.5} /> {t}
                 </li>
@@ -167,6 +142,98 @@ export default async function HomePage() {
                 </li>
               ))}
             </ol>
+          </div>
+        </section>
+
+        {/* Pricing Tiers */}
+        <section id="pricing" className="w-full scroll-mt-20 border-t border-[#E7E4DA] bg-[#F4F2EA]">
+          <div className={`${pageContainer} py-24`}>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center rounded-full border border-[#EDD600] bg-[#FBF4C4] px-3 py-1 text-xs font-semibold text-[#1C1B18]">
+                  1-Month, Half-Yearly &amp; Yearly Plans
+                </span>
+                <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                  Simple, transparent pricing
+                </h2>
+                <p className="mt-3 text-base text-[#6B675E]">
+                  Pick a validity plan to unlock your Brand Admin Dashboard and live counter QR code. Renew anytime before expiry to keep your QR active without interruption.
+                </p>
+              </div>
+              <p className="text-xs font-mono text-[#6B675E]">
+                Secured by Razorpay · UPI · Cards · Netbanking
+              </p>
+            </div>
+
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {BILLING_PLANS.map((plan) => {
+                const isBest = plan.id === 'annual_1y';
+                const formattedPrice = plan.priceInr.toLocaleString('en-IN');
+                return (
+                  <div
+                    key={plan.id}
+                    className={`flex flex-col justify-between rounded-2xl border p-7 ${
+                      isBest
+                        ? 'border-[#EDD600] bg-white ring-2 ring-[#F5DE4B] shadow-[0_18px_40px_-24px_rgba(28,27,24,0.18)]'
+                        : 'border-[#E7E4DA] bg-white'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-lg font-extrabold text-[#1C1B18]">{plan.name}</h3>
+                        {plan.badge && (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                              isBest
+                                ? 'bg-[#F5DE4B] text-[#1C1B18]'
+                                : 'bg-[#F4F2EA] text-[#6B675E]'
+                            }`}
+                          >
+                            {plan.badge}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex items-baseline gap-2">
+                        <span className="text-4xl font-extrabold tracking-tight text-[#1C1B18]">
+                          ₹{formattedPrice}
+                        </span>
+                        <span className="text-xs font-mono text-[#6B675E]">
+                          / {plan.durationLabel}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs font-mono text-[#6B675E]">
+                        {plan.durationLabel} · All-inclusive access
+                      </p>
+
+                      <p className="mt-4 text-sm leading-relaxed text-[#6B675E]">{plan.description}</p>
+
+                      <ul className="mt-6 space-y-2.5 text-sm text-[#1C1B18]">
+                        {plan.features.map((feat) => (
+                          <li key={feat} className="flex items-start gap-2">
+                            <Check className="h-4 w-4 text-[#1E8E4E] shrink-0 mt-0.5" strokeWidth={2.5} />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <Link
+                      href={session ? '/billing' : '/signup'}
+                      className={`mt-8 w-full ${
+                        isBest
+                          ? button
+                          : 'inline-flex items-center justify-center gap-2 rounded-lg bg-[#F5DE4B] font-semibold text-[#1C1B18] transition-colors hover:bg-[#EDD600]'
+                      } py-3 text-sm`}
+                    >
+                      {session
+                        ? `Choose ${plan.name} · ₹${formattedPrice}`
+                        : `Get ${plan.name} · ₹${formattedPrice}`}
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
 

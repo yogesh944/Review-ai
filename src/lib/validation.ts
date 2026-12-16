@@ -170,3 +170,24 @@ export const superAdminStoreUpdateSchema = z
     (data) => data.monthly_quota !== undefined || data.owner_id !== undefined,
     'Provide monthly_quota or owner_id to update.'
   );
+
+export const createBillingOrderSchema = z.object({
+  planId: z.enum(['monthly_1m', 'half_yearly_6m', 'annual_1y']),
+});
+
+export const verifyBillingPaymentSchema = z.object({
+  razorpay_order_id: z.string().trim().min(1, 'Missing order ID').max(100),
+  razorpay_payment_id: z.string().trim().min(1, 'Missing payment ID').max(100),
+  razorpay_signature: z.string().trim().min(1, 'Missing payment signature').max(256),
+});
+
+export const superAdminBrandAccessSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('grant_comp'),
+    durationDays: z.coerce.number().int().min(1).max(3650).optional(),
+    planTier: z.enum(['monthly_1m', 'half_yearly_6m', 'annual_1y']).optional(),
+  }),
+  z.object({
+    action: z.literal('revoke_access'),
+  }),
+]);

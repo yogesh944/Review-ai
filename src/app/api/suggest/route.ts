@@ -12,7 +12,7 @@ import {
 import {
   countMonthlySuggestions,
   getRecentSuggestions,
-  getStoreBySlug,
+  getStoreWithAccessBySlug,
   logEvent,
   saveRecentSuggestion,
 } from '@/lib/stores';
@@ -56,11 +56,21 @@ export async function POST(request: Request) {
   }
 
   try {
-    // Step a: Load store & check monthly quota
-    const store = await getStoreBySlug(slug);
-    if (!store) {
+    // Step a: Load store, verify plan access, & check monthly quota
+    const access = await getStoreWithAccessBySlug(slug);
+    if (!access) {
       return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
     }
+    if (!access.qrActive) {
+      return NextResponse.json(
+        {
+          error:
+            'This store’s QR review plan has expired. Ask the store owner to renew their BizReviews plan.',
+        },
+        { status: 403 }
+      );
+    }
+    const { store } = access;
 
     const monthlyCount = await countMonthlySuggestions(store.id);
     if (monthlyCount >= store.monthly_quota) {
