@@ -22,7 +22,7 @@ export async function LegalPageShell({
 }) {
   const session = await getAuthenticatedSessionContext().catch(() => null);
   const primaryHref = session ? '/admin' : '/signup';
-  const primaryLabel = session ? 'Open Brand Dashboard' : 'Get started · from ₹699';
+  const primaryLabel = session ? 'Open Brand Dashboard' : 'Get started · from ₹1';
 
   return (
     <div id="top" className={`${font.className} min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased flex flex-col`}>
