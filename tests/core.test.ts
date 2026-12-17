@@ -728,8 +728,8 @@ test('super-admin usage series and quota progress helpers aggregate 14-day event
 
 test('Razorpay billing plans, HMAC signatures, expiry stacking, and plan access locks', () => {
   assert.equal(BILLING_PLANS.length, 3);
-  assert.equal(getBillingPlan('monthly_1m')?.priceInr, 1);
-  assert.equal(getBillingPlan('monthly_1m')?.amountPaise, 100);
+  assert.equal(getBillingPlan('monthly_1m')?.priceInr, 699);
+  assert.equal(getBillingPlan('monthly_1m')?.amountPaise, 69900);
   assert.equal(getBillingPlan('monthly_1m')?.durationDays, 30);
   assert.equal(getBillingPlan('half_yearly_6m')?.priceInr, 4999);
   assert.equal(getBillingPlan('half_yearly_6m')?.amountPaise, 499900);
@@ -738,7 +738,7 @@ test('Razorpay billing plans, HMAC signatures, expiry stacking, and plan access 
   assert.equal(getBillingPlan('annual_1y')?.amountPaise, 999900);
   assert.equal(getBillingPlan('annual_1y')?.durationDays, 365);
   assert.equal(getBillingPlan('unknown_plan'), null);
-  assert.equal(formatInrFromPaise(100), '₹1');
+  assert.equal(formatInrFromPaise(69900), '₹699');
   assert.equal(formatInrFromPaise(499900), '₹4,999');
   assert.equal(formatInrFromPaise(999900), '₹9,999');
 

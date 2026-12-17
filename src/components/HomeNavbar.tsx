@@ -163,7 +163,7 @@ export function HomeNavbar({
                   onClick={() => setMenuOpen(false)}
                   className={`${buttonClass} w-full px-4 py-2.5 text-sm`}
                 >
-                  {ctaLabel} · ₹1+
+                  {ctaLabel} · ₹699+
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </>

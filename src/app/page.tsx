@@ -34,7 +34,7 @@ const pageContainer = 'w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20';
 export default async function HomePage() {
   const session = await getAuthenticatedSessionContext().catch(() => null);
   const primaryHref = session ? '/admin' : '/signup';
-  const primaryLabel = session ? 'Open Brand Dashboard' : 'Get started · from ₹1';
+  const primaryLabel = session ? 'Open Brand Dashboard' : 'Get started · from ₹699';
 
   return (
     <div id="top" className={`${font.className} min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased`}>
@@ -70,7 +70,7 @@ export default async function HomePage() {
                 {primaryLabel} <ArrowRight className="h-4 w-4" />
               </Link>
               <a href="#pricing" className={`${ghost} px-6 py-3.5 text-sm`}>
-                See plans · ₹1 – ₹9,999
+                See plans · ₹699 – ₹9,999
               </a>
               {!session && (
                 <Link href="/login" className={`${ghost} px-6 py-3.5 text-sm`}>
@@ -80,7 +80,7 @@ export default async function HomePage() {
             </div>
 
             <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#6B675E]">
-              {['Starts at ₹1 for 1 month', 'Customers don’t need an app', 'You review nothing for them'].map((t) => (
+              {['Starts at ₹699 for 1 month', 'Customers don’t need an app', 'You review nothing for them'].map((t) => (
                 <li key={t} className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-[#1E8E4E]" strokeWidth={2.5} /> {t}
                 </li>
