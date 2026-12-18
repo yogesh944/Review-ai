@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 import { ArrowRight, Languages, PenLine, QrCode, Check } from 'lucide-react';
 import { GoogleIcon, GoogleReviewCard, QrStandee, WhatsAppChatCard, WhatsAppIcon } from '@/components/BrandIcons';
 import { HomeNavbar } from '@/components/HomeNavbar';
+import { LandingIntroPreloader } from '@/components/LandingIntroPreloader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BILLING_PLANS } from '@/lib/billing';
 import { getAuthenticatedSessionContext } from '@/lib/auth';
@@ -38,6 +39,7 @@ export default async function HomePage() {
 
   return (
     <div id="top" className={`${font.className} min-h-dvh w-full overflow-x-hidden bg-[#FBFAF6] text-[#1C1B18] antialiased`}>
+      <LandingIntroPreloader />
       <HomeNavbar
         isSignedIn={Boolean(session)}
         isSuperAdmin={Boolean(session?.isSuperAdmin)}
