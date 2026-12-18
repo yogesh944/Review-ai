@@ -156,10 +156,10 @@ export default async function HomePage() {
                   Silver, Gold &amp; Platinum Memberships
                 </span>
                 <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  Membership pricing built to scale
+                  Simple membership pricing
                 </h2>
                 <p className="mt-3 text-base text-[#6B675E]">
-                  Pick a membership to unlock features for your brand and choose a longer term to save up to 30%.
+                  Pick a tier for the features you need, then choose 1 month, half yearly, 1 year, or 2 years inside any card.
                 </p>
               </div>
               <p className="text-xs font-mono text-[#6B675E]">
