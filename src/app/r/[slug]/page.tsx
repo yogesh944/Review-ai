@@ -38,7 +38,7 @@ export default async function CustomerReviewPage({
     notFound();
   }
 
-  const { store, qrActive, lockReason } = access;
+  const { store, qrActive, lockReason, entitlements } = access;
 
   if (!qrActive) {
     return (
@@ -93,11 +93,15 @@ export default async function CustomerReviewPage({
         category: store.category,
         city: store.city,
         google_place_id: store.google_place_id,
-        whatsapp_number: store.whatsapp_number ?? null,
+        whatsapp_number: entitlements.whatsappCareEnabled ? (store.whatsapp_number ?? null) : null,
         keywords: Array.isArray(store.keywords) ? store.keywords.slice(0, 5) : [],
-        logo_url: store.logo_url,
-        accent_color: normalizeAccentColor(store.accent_color),
+        logo_url: entitlements.customQrBrandingEnabled ? store.logo_url : null,
+        accent_color: entitlements.customQrBrandingEnabled
+          ? normalizeAccentColor(store.accent_color)
+          : '#EDD600',
       }}
+      allowedLanguages={entitlements.allowedLanguages}
+      whatsappCareEnabled={entitlements.whatsappCareEnabled}
     />
   );
 }

@@ -49,13 +49,26 @@ const RATING_LABELS: Record<number, string> = {
 const cardShadow =
   'shadow-[0_1px_2px_rgba(28,27,24,0.06),0_18px_36px_-20px_rgba(28,27,24,0.22)]';
 
-export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }) {
+export default function ReviewHelperClient({
+  store,
+  allowedLanguages = ['en', 'hi', 'hinglish'],
+  whatsappCareEnabled = true,
+}: {
+  store: PublicStoreInfo;
+  allowedLanguages?: Language[];
+  whatsappCareEnabled?: boolean;
+}) {
+  const visibleLanguages = LANGUAGES.filter((item) => allowedLanguages.includes(item.value));
+  const initialLanguage = visibleLanguages[0]?.value ?? 'en';
+
   const recommendedKeywords = Array.isArray(store.keywords)
     ? store.keywords.slice(0, 5)
     : [];
-  const validWhatsappNumber = normalizeWhatsappNumber(store.whatsapp_number);
+  const validWhatsappNumber = whatsappCareEnabled
+    ? normalizeWhatsappNumber(store.whatsapp_number)
+    : null;
 
-  const [language, setLanguage] = useState<Language>('en');
+  const [language, setLanguage] = useState<Language>(initialLanguage);
   const [rating, setRating] = useState<number | null>(null);
   const [review, setReview] = useState('');
   const [selectedKeywords, setSelectedKeywords] = useState<string[]>(recommendedKeywords);
@@ -74,6 +87,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
 
   const googleReviewUrl = buildGoogleReviewUrl(store.google_place_id);
   const isLowRating = rating !== null && rating <= 3;
+  const isWhatsappFlow = isLowRating && whatsappCareEnabled;
 
   useEffect(() => {
     return () => {
@@ -167,7 +181,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
 
   function handleSelectStar(starValue: number) {
     setRating(starValue);
-    if (starValue <= 3) {
+    if (starValue <= 3 && whatsappCareEnabled) {
       applyInstantWhatsappTemplate(starValue, language, selectedIssueTags);
     } else {
       void fetchSuggestion({
@@ -182,7 +196,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
     setLanguage(nextLanguage);
     if (rating === null) return;
 
-    if (rating <= 3) {
+    if (rating <= 3 && whatsappCareEnabled) {
       if (lowRatingSource === 'ai') {
         void fetchSuggestion({
           nextRating: rating,
@@ -344,7 +358,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
             role="group"
             aria-label="Language"
           >
-            {LANGUAGES.map((lang) => {
+            {visibleLanguages.map((lang) => {
               const active = language === lang.value;
               return (
                 <button
@@ -432,7 +446,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
 
             <div className="hidden lg:block pt-6 mt-8 border-t border-[#E7E4DA] space-y-2 text-xs text-[#6B675E]">
               <p className="font-bold text-[#1C1B18] text-sm">How it works</p>
-              {isLowRating ? (
+              {isWhatsappFlow ? (
                 <>
                   <p>1. Pick any quick issue tags that apply.</p>
                   <p>2. Adjust the message or polish it with AI.</p>
@@ -461,10 +475,12 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
                   <span className="hidden lg:inline">on the left</span> to share your experience with {store.name}.
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#6B675E]">
-                  4–5 stars prepares an editable Google review draft with store highlights; 1–3 stars lets you message the team privately on WhatsApp.
+                  {whatsappCareEnabled
+                    ? '4–5 stars prepares an editable Google review draft with store highlights; 1–3 stars lets you message the team privately on WhatsApp.'
+                    : 'Choose a star rating to draft an editable Google review you can personalize and post.'}
                 </p>
               </div>
-            ) : isLowRating ? (
+            ) : isWhatsappFlow ? (
               <div className="flex-1 flex flex-col w-full">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E7FFDB] border border-[#25D366]/35 px-3 py-1 text-[11px] font-semibold text-[#008069]">
@@ -737,7 +753,7 @@ export default function ReviewHelperClient({ store }: { store: PublicStoreInfo }
       <footer className="w-full border-t border-[#E7E4DA] bg-[#FBFAF6] px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B675E]">
         <span className="font-bold text-[#1C1B18]">{store.name}</span>
         <span>
-          {isLowRating
+          {isWhatsappFlow
             ? 'Direct private feedback via WhatsApp.'
             : 'Suggestions are drafts. Customers review and post themselves.'}
         </span>

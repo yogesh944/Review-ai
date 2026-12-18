@@ -9,13 +9,19 @@ import {
   resolveSafeOrigin,
   sanitizeRedirectPath,
 } from './auth-utils';
-import { getEffectivePlanState } from './billing';
+import { getEffectivePlanState, getMembershipEntitlements } from './billing';
 import {
   createSupabaseServerClient,
   getSupabaseAdmin,
   isSupabaseAuthConfigured,
 } from './supabase';
-import type { AuthProvider, BrandProfile, EffectivePlanState, UserRole } from './types';
+import type {
+  AuthProvider,
+  BrandProfile,
+  EffectivePlanState,
+  MembershipEntitlements,
+  UserRole,
+} from './types';
 
 export {
   canAccessSuperAdmin,
@@ -138,6 +144,7 @@ export interface AuthenticatedSessionContext {
   emailVerified: boolean;
   isSuperAdmin: boolean;
   planState: EffectivePlanState;
+  entitlements: MembershipEntitlements;
 }
 
 /**
@@ -165,6 +172,7 @@ export async function getAuthenticatedSessionContext(): Promise<AuthenticatedSes
   const emailVerified = isUserEmailVerified(user);
   const superAdmin = canAccessSuperAdmin(profile, emailVerified);
   const planState = getEffectivePlanState(profile, superAdmin);
+  const entitlements = getMembershipEntitlements(profile.plan_tier, superAdmin, profile.plan_status);
 
   return {
     user,
@@ -172,6 +180,7 @@ export async function getAuthenticatedSessionContext(): Promise<AuthenticatedSes
     emailVerified,
     isSuperAdmin: superAdmin,
     planState,
+    entitlements,
   };
 }
 
@@ -225,6 +234,7 @@ export async function requireAuthenticatedBrand(request: Request): Promise<AuthG
     const emailVerified = isUserEmailVerified(user);
     const superAdmin = canAccessSuperAdmin(profile, emailVerified);
     const planState = getEffectivePlanState(profile, superAdmin);
+    const entitlements = getMembershipEntitlements(profile.plan_tier, superAdmin, profile.plan_status);
     return {
       ok: true,
       context: {
@@ -233,6 +243,7 @@ export async function requireAuthenticatedBrand(request: Request): Promise<AuthG
         emailVerified,
         isSuperAdmin: superAdmin,
         planState,
+        entitlements,
       },
     };
   } catch (err) {

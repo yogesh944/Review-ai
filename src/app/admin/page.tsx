@@ -39,6 +39,7 @@ export default async function AdminDashboardPage() {
         profile={session.profile}
         isSuperAdmin={session.isSuperAdmin}
         planState={session.planState}
+        entitlements={session.entitlements}
       />
     );
   } catch (error) {

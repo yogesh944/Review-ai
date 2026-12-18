@@ -7,6 +7,7 @@ import {
   Check,
   CreditCard,
   ExternalLink,
+  Lock,
   LogOut,
   Menu,
   Pencil,
@@ -21,14 +22,14 @@ import QrStudioModal from '@/components/QrStudioModal';
 import { BizReviewsIcon } from '@/components/BizReviewsLogo';
 import { GoogleIcon, WhatsAppIcon } from '@/components/BrandIcons';
 import { Avatar, EventRow, LiveBadge, Metric, OutcomeSplit, Panel, UsageMeter, cx, ui } from '@/components/DashboardUi';
-import { getBillingPlan } from '@/lib/billing';
-import { DEFAULT_BRAND_MONTHLY_QUOTA, MAX_STORES_PER_ACCOUNT } from '@/lib/constants';
+import { ENTITLEMENTS_BY_MEMBERSHIP, getBillingPlan } from '@/lib/billing';
 import { slugify } from '@/lib/slug';
 import type {
   ActivityEvent,
   BrandProfile,
   EffectivePlanState,
   EventType,
+  MembershipEntitlements,
   StoreWithStats,
 } from '@/lib/types';
 
@@ -97,12 +98,14 @@ export default function AdminDashboardClient({
   profile,
   isSuperAdmin,
   planState,
+  entitlements = ENTITLEMENTS_BY_MEMBERSHIP.gold,
 }: {
   initialStores: StoreWithStats[];
   initialEvents?: ActivityEvent[];
   profile: BrandProfile;
   isSuperAdmin: boolean;
   planState?: EffectivePlanState;
+  entitlements?: MembershipEntitlements;
 }) {
   const router = useRouter();
   const [stores, setStores] = useState<StoreWithStats[]>(initialStores);
@@ -121,7 +124,7 @@ export default function AdminDashboardClient({
   const [isSuggestingKeywords, setIsSuggestingKeywords] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const canCreateStore = stores.length < MAX_STORES_PER_ACCOUNT;
+  const canCreateStore = stores.length < entitlements.maxStores;
   const totalScans = stores.reduce((sum, s) => sum + s.scans_30d, 0);
   const totalSuggestions = stores.reduce((sum, s) => sum + s.suggestions_30d, 0);
   const totalCopies = stores.reduce((sum, s) => sum + s.copies_30d, 0);
@@ -292,9 +295,15 @@ export default function AdminDashboardClient({
       category: form.category,
       city: form.city,
       google_place_id: form.google_place_id,
-      whatsapp_number: form.whatsapp_number,
-      logo_url: form.logo_url,
-      accent_color: form.accent_color,
+      whatsapp_number: entitlements.whatsappCareEnabled
+        ? form.whatsapp_number
+        : editingStore?.whatsapp_number ?? '',
+      logo_url: entitlements.customQrBrandingEnabled
+        ? form.logo_url
+        : editingStore?.logo_url ?? '',
+      accent_color: entitlements.customQrBrandingEnabled
+        ? form.accent_color
+        : editingStore?.accent_color ?? '#EDD600',
       keywords: form.keywords,
     };
 
@@ -549,17 +558,21 @@ export default function AdminDashboardClient({
                 </Panel>
 
                 {!isSuperAdmin && planState && (
-                  <Panel title="Your plan">
+                  <Panel title="Your membership">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold">{planName}</p>
+                        <p className="text-sm font-semibold">
+                          {planName} · {entitlements.membershipName}
+                        </p>
                         <p className="text-xs text-[#5F6368]">
-                          {planState.daysRemaining !== null ? `${planState.daysRemaining} days left` : 'No expiry'}
+                          {planState.daysRemaining !== null ? `${planState.daysRemaining} days left` : 'No expiry'} ·{' '}
+                          {entitlements.maxStores} {entitlements.maxStores > 1 ? 'stores' : 'store'} ·{' '}
+                          {entitlements.monthlyQuota.toLocaleString()} AI/mo
                         </p>
                       </div>
                       <Link href="/billing" className={cx(ui.btn, ui.btnGhost, 'px-3 py-1.5 text-xs')}>
                         <CreditCard className="h-3.5 w-3.5 text-[#5F6368]" />
-                        Manage
+                        Upgrade
                       </Link>
                     </div>
                   </Panel>
@@ -570,7 +583,18 @@ export default function AdminDashboardClient({
             {/* Stores */}
             <Panel
               title={stores.length > 1 ? 'Your stores' : 'Your store'}
-              subtitle={`${stores.length} of ${MAX_STORES_PER_ACCOUNT} store${MAX_STORES_PER_ACCOUNT > 1 ? 's' : ''} used`}
+              subtitle={`${stores.length} of ${entitlements.maxStores} store${entitlements.maxStores > 1 ? 's' : ''} used`}
+              action={
+                !canCreateStore && entitlements.maxStores === 1 ? (
+                  <Link
+                    href="/billing?plan=platinum_1y"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#EDD600] bg-[#FBF4C4] px-3 py-1 text-[11px] font-semibold text-[#1C1B18] hover:bg-[#F5DE4B]"
+                  >
+                    <Lock className="h-3 w-3" />
+                    Add up to 5 stores on Platinum
+                  </Link>
+                ) : undefined
+              }
               flush
             >
               <div className="divide-y divide-[#E8EAED]">
@@ -706,24 +730,77 @@ export default function AdminDashboardClient({
                   <p className={ui.hint}>Where 4–5★ customers post their review.</p>
                 </div>
                 <div>
-                  <label className={cx(ui.label, 'flex items-center gap-1.5')}>
-                    <WhatsAppIcon className="h-3.5 w-3.5" /> WhatsApp number
+                  <label className={cx(ui.label, 'flex items-center justify-between gap-1.5')}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <WhatsAppIcon className="h-3.5 w-3.5" /> WhatsApp number
+                    </span>
+                    {!entitlements.whatsappCareEnabled && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF4C4] border border-[#EDD600] px-2 py-0.5 text-[10px] font-bold text-[#1C1B18]">
+                        <Lock className="h-2.5 w-2.5" /> Gold+
+                      </span>
+                    )}
                   </label>
-                  <input type="tel" value={form.whatsapp_number} onChange={(e) => setForm((p) => ({ ...p, whatsapp_number: e.target.value }))} placeholder="919876543210" className={ui.input} />
-                  <p className={ui.hint}>For 1–3★ feedback. Country code, no +.</p>
+                  <input
+                    type="tel"
+                    disabled={!entitlements.whatsappCareEnabled}
+                    value={form.whatsapp_number}
+                    onChange={(e) => setForm((p) => ({ ...p, whatsapp_number: e.target.value }))}
+                    placeholder={entitlements.whatsappCareEnabled ? '919876543210' : 'Unlocks on Gold & Platinum'}
+                    className={cx(ui.input, !entitlements.whatsappCareEnabled && 'bg-[#F1F3F4] text-[#80868B] cursor-not-allowed')}
+                  />
+                  <p className={ui.hint}>
+                    {entitlements.whatsappCareEnabled
+                      ? 'For 1–3★ feedback. Country code, no +.'
+                      : 'Private 1–3★ WhatsApp Care unlocks on Gold & Platinum.'}
+                  </p>
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className={ui.label}>Logo URL</label>
-                  <input type="url" value={form.logo_url} onChange={(e) => setForm((p) => ({ ...p, logo_url: e.target.value }))} placeholder="https://example.com/logo.png" className={ui.input} />
+                  <label className={cx(ui.label, 'flex items-center justify-between gap-1.5')}>
+                    <span>Logo URL</span>
+                    {!entitlements.customQrBrandingEnabled && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF4C4] border border-[#EDD600] px-2 py-0.5 text-[10px] font-bold text-[#1C1B18]">
+                        <Lock className="h-2.5 w-2.5" /> Gold+
+                      </span>
+                    )}
+                  </label>
+                  <input
+                    type="url"
+                    disabled={!entitlements.customQrBrandingEnabled}
+                    value={form.logo_url}
+                    onChange={(e) => setForm((p) => ({ ...p, logo_url: e.target.value }))}
+                    placeholder={entitlements.customQrBrandingEnabled ? 'https://example.com/logo.png' : 'Unlocks on Gold & Platinum'}
+                    className={cx(ui.input, !entitlements.customQrBrandingEnabled && 'bg-[#F1F3F4] text-[#80868B] cursor-not-allowed')}
+                  />
                 </div>
                 <div>
-                  <label className={ui.label}>QR poster accent</label>
+                  <label className={cx(ui.label, 'flex items-center justify-between gap-1.5')}>
+                    <span>QR poster accent</span>
+                    {!entitlements.customQrBrandingEnabled && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF4C4] border border-[#EDD600] px-2 py-0.5 text-[10px] font-bold text-[#1C1B18]">
+                        <Lock className="h-2.5 w-2.5" /> Gold+
+                      </span>
+                    )}
+                  </label>
                   <div className="flex items-center gap-2">
-                    <input type="color" value={form.accent_color} onChange={(e) => setForm((p) => ({ ...p, accent_color: e.target.value }))} className="h-9 w-12 cursor-pointer rounded-lg border border-[#DADCE0] bg-white p-0.5" aria-label="Accent color picker" />
-                    <input type="text" value={form.accent_color} onChange={(e) => setForm((p) => ({ ...p, accent_color: e.target.value }))} placeholder="#1A73E8" className={cx('flex-1', ui.input)} />
+                    <input
+                      type="color"
+                      disabled={!entitlements.customQrBrandingEnabled}
+                      value={form.accent_color}
+                      onChange={(e) => setForm((p) => ({ ...p, accent_color: e.target.value }))}
+                      className="h-9 w-12 cursor-pointer rounded-lg border border-[#DADCE0] bg-white p-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                      aria-label="Accent color picker"
+                    />
+                    <input
+                      type="text"
+                      disabled={!entitlements.customQrBrandingEnabled}
+                      value={form.accent_color}
+                      onChange={(e) => setForm((p) => ({ ...p, accent_color: e.target.value }))}
+                      placeholder="#1A73E8"
+                      className={cx('flex-1', ui.input, !entitlements.customQrBrandingEnabled && 'bg-[#F1F3F4] text-[#80868B] cursor-not-allowed')}
+                    />
                   </div>
                 </div>
               </div>
@@ -741,8 +818,8 @@ export default function AdminDashboardClient({
               </div>
 
               <div className="flex items-center justify-between rounded-xl bg-[#F1F3F4] px-4 py-2.5 text-xs text-[#5F6368]">
-                <span>Monthly AI review quota</span>
-                <span className="font-bold text-[#202124]">{(editingStore?.monthly_quota ?? DEFAULT_BRAND_MONTHLY_QUOTA).toLocaleString()} drafts / month</span>
+                <span>Monthly AI review quota ({entitlements.membershipName})</span>
+                <span className="font-bold text-[#202124]">{(editingStore?.monthly_quota ?? entitlements.monthlyQuota).toLocaleString()} drafts / month</span>
               </div>
 
               {formError && <div className="rounded-xl border border-[#F6C7C3] bg-[#FCE8E6] px-4 py-3 text-sm text-[#C5221F]">{formError}</div>}
@@ -780,7 +857,13 @@ export default function AdminDashboardClient({
       )}
 
       {/* QR Standee Studio */}
-      {qrStudioStore && <QrStudioModal store={qrStudioStore} onClose={() => setQrStudioStore(null)} />}
+      {qrStudioStore && (
+        <QrStudioModal
+          store={qrStudioStore}
+          customBrandingEnabled={entitlements.customQrBrandingEnabled}
+          onClose={() => setQrStudioStore(null)}
+        />
+      )}
     </div>
   );
 }

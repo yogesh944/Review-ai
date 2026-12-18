@@ -4,11 +4,14 @@ import test from 'node:test';
 import { pickAngleAndSeed } from '../src/lib/angles';
 import {
   BILLING_PLANS,
+  MEMBERSHIP_TIERS,
   computeNewPlanExpiry,
   findLatestFailureReason,
   formatInrFromPaise,
   getBillingPlan,
   getEffectivePlanState,
+  getMembershipEntitlements,
+  isCheckoutPlanId,
   selectFulfillableRazorpayPayment,
 } from '../src/lib/billing';
 import {
@@ -726,21 +729,75 @@ test('super-admin usage series and quota progress helpers aggregate 14-day event
   assert.equal(getQuotaProgress(400, 500).barClass, 'bg-[#D4BE00]');
 });
 
-test('Razorpay billing plans, HMAC signatures, expiry stacking, and plan access locks', () => {
-  assert.equal(BILLING_PLANS.length, 3);
-  assert.equal(getBillingPlan('monthly_1m')?.priceInr, 699);
-  assert.equal(getBillingPlan('monthly_1m')?.amountPaise, 69900);
+test('Razorpay membership tiers, discounts, feature unlocks, HMAC signatures, and expiry locks', () => {
+  assert.equal(MEMBERSHIP_TIERS.length, 3);
+  assert.equal(BILLING_PLANS.length, 12);
+
+  // Silver pricing matrix
+  assert.equal(getBillingPlan('silver_1m')?.priceInr, 699);
+  assert.equal(getBillingPlan('silver_6m')?.priceInr, 3799);
+  assert.equal(getBillingPlan('silver_6m')?.savingsPct, 9);
+  assert.equal(getBillingPlan('silver_1y')?.priceInr, 6699);
+  assert.equal(getBillingPlan('silver_1y')?.recommended, true);
+  assert.equal(getBillingPlan('silver_1y')?.savingsPct, 20);
+  assert.equal(getBillingPlan('silver_2y')?.priceInr, 11699);
+  assert.equal(getBillingPlan('silver_2y')?.savingsPct, 30);
+
+  // Gold pricing matrix (Most Popular)
+  assert.equal(getBillingPlan('gold_1m')?.priceInr, 999);
+  assert.equal(getBillingPlan('gold_6m')?.priceInr, 5399);
+  assert.equal(getBillingPlan('gold_1y')?.priceInr, 9599);
+  assert.equal(getBillingPlan('gold_1y')?.recommended, true);
+  assert.equal(getBillingPlan('gold_2y')?.priceInr, 16799);
+
+  // Platinum pricing matrix
+  assert.equal(getBillingPlan('platinum_1m')?.priceInr, 1999);
+  assert.equal(getBillingPlan('platinum_6m')?.priceInr, 10799);
+  assert.equal(getBillingPlan('platinum_1y')?.priceInr, 19199);
+  assert.equal(getBillingPlan('platinum_1y')?.recommended, true);
+  assert.equal(getBillingPlan('platinum_2y')?.priceInr, 33599);
+  assert.equal(getBillingPlan('platinum_2y')?.durationDays, 730);
+
+  // Each membership has one recommended duration (1y) and Gold is Most Popular
+  assert.equal(MEMBERSHIP_TIERS.find((t) => t.id === 'gold')?.isPopular, true);
+  for (const tier of MEMBERSHIP_TIERS) {
+    const rec = tier.plans.filter((p) => p.recommended);
+    assert.equal(rec.length, 1);
+    assert.equal(rec[0].interval, '1y');
+  }
+
+  // Legacy plans still resolve cleanly for old records, while checkout accepts only new IDs
   assert.equal(getBillingPlan('monthly_1m')?.durationDays, 30);
-  assert.equal(getBillingPlan('half_yearly_6m')?.priceInr, 4999);
-  assert.equal(getBillingPlan('half_yearly_6m')?.amountPaise, 499900);
-  assert.equal(getBillingPlan('half_yearly_6m')?.durationDays, 180);
-  assert.equal(getBillingPlan('annual_1y')?.priceInr, 9999);
-  assert.equal(getBillingPlan('annual_1y')?.amountPaise, 999900);
-  assert.equal(getBillingPlan('annual_1y')?.durationDays, 365);
+  assert.equal(isCheckoutPlanId('gold_1y'), true);
+  assert.equal(isCheckoutPlanId('monthly_1m'), false);
   assert.equal(getBillingPlan('unknown_plan'), null);
-  assert.equal(formatInrFromPaise(69900), '₹699');
-  assert.equal(formatInrFromPaise(499900), '₹4,999');
-  assert.equal(formatInrFromPaise(999900), '₹9,999');
+  assert.equal(formatInrFromPaise(669900), '₹6,699');
+  assert.equal(formatInrFromPaise(3359900), '₹33,599');
+
+  // Membership-wise feature unlocks
+  const silverEnt = getMembershipEntitlements('silver_1y');
+  assert.equal(silverEnt.monthlyQuota, 300);
+  assert.equal(silverEnt.maxStores, 1);
+  assert.deepEqual(silverEnt.allowedLanguages, ['en']);
+  assert.equal(silverEnt.whatsappCareEnabled, false);
+  assert.equal(silverEnt.customQrBrandingEnabled, false);
+
+  const goldEnt = getMembershipEntitlements('gold_1y');
+  assert.equal(goldEnt.monthlyQuota, 1000);
+  assert.equal(goldEnt.maxStores, 1);
+  assert.deepEqual(goldEnt.allowedLanguages, ['en', 'hi', 'hinglish']);
+  assert.equal(goldEnt.whatsappCareEnabled, true);
+  assert.equal(goldEnt.customQrBrandingEnabled, true);
+  assert.equal(goldEnt.prioritySupport, false);
+
+  const platinumEnt = getMembershipEntitlements('platinum_2y');
+  assert.equal(platinumEnt.monthlyQuota, 3000);
+  assert.equal(platinumEnt.maxStores, 5);
+  assert.equal(platinumEnt.whatsappCareEnabled, true);
+  assert.equal(platinumEnt.customQrBrandingEnabled, true);
+  assert.equal(platinumEnt.prioritySupport, true);
+
+  assert.equal(getMembershipEntitlements(null, true).maxStores, 5);
 
   const now = new Date('2026-12-15T12:00:00.000Z');
 
@@ -757,7 +814,7 @@ test('Razorpay billing plans, HMAC signatures, expiry stacking, and plan access 
   const activeState = getEffectivePlanState(
     {
       plan_status: 'active',
-      plan_tier: 'monthly_1m',
+      plan_tier: 'gold_1y',
       plan_expires_at: '2026-12-25T12:00:00.000Z',
       paid_at: '2026-12-01T12:00:00.000Z',
     },
@@ -772,7 +829,7 @@ test('Razorpay billing plans, HMAC signatures, expiry stacking, and plan access 
   const expiredState = getEffectivePlanState(
     {
       plan_status: 'active',
-      plan_tier: 'monthly_1m',
+      plan_tier: 'silver_6m',
       plan_expires_at: '2026-12-10T12:00:00.000Z',
       paid_at: '2026-11-10T12:00:00.000Z',
     },

@@ -39,6 +39,12 @@ export async function POST(request: Request) {
         { status: 403 }
       );
     }
+    if (parsed.data.type === 'whatsapp' && !access.entitlements.whatsappCareEnabled) {
+      return NextResponse.json(
+        { error: 'WhatsApp Care requires Gold or Platinum membership.' },
+        { status: 403 }
+      );
+    }
 
     await logEvent(access.store.id, parsed.data.type, parsed.data.rating ?? null);
     return NextResponse.json({ ok: true });

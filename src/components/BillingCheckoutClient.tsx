@@ -7,7 +7,6 @@ import Script from 'next/script';
 import {
   ArrowRight,
   Check,
-  CreditCard,
   Lock,
   LogOut,
   Menu,
@@ -17,7 +16,8 @@ import {
   X,
 } from 'lucide-react';
 import { BizReviewsLogo } from '@/components/BizReviewsLogo';
-import { BILLING_PLANS, formatInrFromPaise, getBillingPlan } from '@/lib/billing';
+import { MembershipPricingMatrix } from '@/components/MembershipPricingMatrix';
+import { formatInrFromPaise, getBillingPlan } from '@/lib/billing';
 import { formatDateShort, formatDateTime } from '@/lib/super-admin-ui';
 import type {
   BrandProfile,
@@ -42,12 +42,14 @@ export default function BillingCheckoutClient({
   payments: initialPayments,
   razorpayConfigured,
   isSuperAdmin,
+  initialSelectedPlanId = null,
 }: {
   profile: BrandProfile;
   planState: EffectivePlanState;
   payments: PaymentRecord[];
   razorpayConfigured: boolean;
   isSuperAdmin: boolean;
+  initialSelectedPlanId?: PlanTier | null;
 }) {
   const router = useRouter();
   const [scriptLoaded, setScriptLoaded] = useState(false);
@@ -517,85 +519,17 @@ export default function BillingCheckoutClient({
           )}
         </section>
 
-        {/* 3 Plans Grid */}
-        <section className="grid gap-6 md:grid-cols-3">
-          {BILLING_PLANS.map((plan) => {
-            const isHighlighted = plan.id === 'annual_1y';
-            const isBuying = loadingPlanId === plan.id;
-
-            return (
-              <div
-                key={plan.id}
-                className={`flex flex-col justify-between rounded-2xl border p-6 sm:p-7 ${
-                  isHighlighted
-                    ? 'border-[#EDD600] bg-white shadow-[0_18px_40px_-24px_rgba(28,27,24,0.2)] ring-2 ring-[#F5DE4B]'
-                    : 'border-[#E7E4DA] bg-white'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-lg font-extrabold text-[#1C1B18]">{plan.name}</h2>
-                    {plan.badge && (
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                          isHighlighted
-                            ? 'bg-[#F5DE4B] text-[#1C1B18]'
-                            : 'bg-[#F4F2EA] text-[#6B675E]'
-                        }`}
-                      >
-                        {plan.badge}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-4 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-extrabold tracking-tight text-[#1C1B18]">
-                      ₹{plan.priceInr.toLocaleString('en-IN')}
-                    </span>
-                    <span className="text-xs font-mono text-[#6B675E]">
-                      / {plan.durationLabel}
-                    </span>
-                  </div>
-
-                  <p className="mt-3 text-sm text-[#6B675E] leading-relaxed">{plan.description}</p>
-
-                  <ul className="mt-6 space-y-2.5 text-sm text-[#1C1B18]">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2">
-                        <Check className="h-4 w-4 text-[#1E8E4E] shrink-0 mt-0.5" strokeWidth={2.5} />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-8 pt-4 border-t border-[#E7E4DA]">
-                  <button
-                    type="button"
-                    disabled={loadingPlanId !== null || isSyncing || !razorpayConfigured}
-                    onClick={() => void handleCheckout(plan.id)}
-                    className={`w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors disabled:opacity-50 ${
-                      isHighlighted
-                        ? 'bg-[#1C1B18] hover:bg-[#35332D] text-white'
-                        : 'bg-[#F5DE4B] hover:bg-[#EDD600] text-[#1C1B18]'
-                    }`}
-                  >
-                    <CreditCard className="w-4 h-4" />
-                    <span>
-                      {isBuying
-                        ? 'Opening Razorpay...'
-                        : planState.hasAccess
-                          ? `Extend +${plan.durationDays}d · ₹${plan.priceInr.toLocaleString('en-IN')}`
-                          : `Pay ₹${plan.priceInr.toLocaleString('en-IN')} with Razorpay`}
-                    </span>
-                  </button>
-                  <p className="mt-2 text-center text-[11px] text-[#6B675E]">
-                    UPI · Cards · Netbanking · Instant activation
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+        {/* Hostinger-style Membership Tiers */}
+        <section>
+          <MembershipPricingMatrix
+            mode="checkout"
+            hasActiveAccess={planState.hasAccess}
+            currentPlanTier={planState.planTier}
+            initialSelectedPlanId={initialSelectedPlanId}
+            loadingPlanId={loadingPlanId}
+            disabled={!razorpayConfigured || isSyncing}
+            onSelectCheckoutPlan={(planId) => void handleCheckout(planId)}
+          />
         </section>
 
         {/* Payment Receipts */}

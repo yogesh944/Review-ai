@@ -19,13 +19,18 @@ create table if not exists public.profiles (
   last_seen_at timestamptz,
   created_at timestamptz not null default now(),
   plan_status text not null default 'unpaid' check (plan_status in ('unpaid', 'active', 'comped', 'expired', 'cancelled')),
-  plan_tier text check (plan_tier is null or plan_tier in ('monthly_1m', 'half_yearly_6m', 'annual_1y')),
+  plan_tier text check (plan_tier is null or plan_tier in (
+    'silver_1m', 'silver_6m', 'silver_1y', 'silver_2y',
+    'gold_1m', 'gold_6m', 'gold_1y', 'gold_2y',
+    'platinum_1m', 'platinum_6m', 'platinum_1y', 'platinum_2y',
+    'monthly_1m', 'half_yearly_6m', 'annual_1y'
+  )),
   plan_expires_at timestamptz,
   paid_at timestamptz,
   razorpay_customer_id text
 );
 
--- 2. Stores table (1 store allowed per brand account)
+-- 2. Stores table (1 store on Silver/Gold; up to 5 stores on Platinum)
 create table if not exists public.stores (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid references public.profiles(id) on delete cascade,
@@ -63,7 +68,12 @@ create table if not exists public.recent_suggestions (
 create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
-  plan_tier text not null check (plan_tier in ('monthly_1m', 'half_yearly_6m', 'annual_1y')),
+  plan_tier text not null check (plan_tier in (
+    'silver_1m', 'silver_6m', 'silver_1y', 'silver_2y',
+    'gold_1m', 'gold_6m', 'gold_1y', 'gold_2y',
+    'platinum_1m', 'platinum_6m', 'platinum_1y', 'platinum_2y',
+    'monthly_1m', 'half_yearly_6m', 'annual_1y'
+  )),
   amount_paise int not null check (amount_paise > 0),
   currency text not null default 'INR',
   duration_days int not null check (duration_days > 0),
@@ -106,7 +116,12 @@ begin
   end if;
   alter table public.profiles
     add constraint profiles_plan_tier_check
-    check (plan_tier is null or plan_tier in ('monthly_1m', 'half_yearly_6m', 'annual_1y'));
+    check (plan_tier is null or plan_tier in (
+      'silver_1m', 'silver_6m', 'silver_1y', 'silver_2y',
+      'gold_1m', 'gold_6m', 'gold_1y', 'gold_2y',
+      'platinum_1m', 'platinum_6m', 'platinum_1y', 'platinum_2y',
+      'monthly_1m', 'half_yearly_6m', 'annual_1y'
+    ));
 
   if exists (
     select 1 from pg_constraint
@@ -116,7 +131,12 @@ begin
   end if;
   alter table public.payments
     add constraint payments_plan_tier_check
-    check (plan_tier in ('monthly_1m', 'half_yearly_6m', 'annual_1y'));
+    check (plan_tier in (
+      'silver_1m', 'silver_6m', 'silver_1y', 'silver_2y',
+      'gold_1m', 'gold_6m', 'gold_1y', 'gold_2y',
+      'platinum_1m', 'platinum_6m', 'platinum_1y', 'platinum_2y',
+      'monthly_1m', 'half_yearly_6m', 'annual_1y'
+    ));
 end $$;
 
 alter table public.stores add column if not exists whatsapp_number text;
@@ -189,7 +209,7 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Atomically enforce 1 store per account (prevents concurrent race-condition bypasses).
+-- Atomically enforce membership store cap (1 store on Silver/Gold; 5 stores on Platinum/superadmin).
 -- Legacy unassigned stores with owner_id is null continue working seamlessly.
 create or replace function public.enforce_one_store_per_owner()
 returns trigger
@@ -199,6 +219,9 @@ set search_path = public
 as $$
 declare
   v_existing_count int;
+  v_plan_tier text;
+  v_role text;
+  v_max_stores int;
 begin
   if new.owner_id is null then
     return new;
@@ -206,13 +229,23 @@ begin
 
   perform pg_advisory_xact_lock(hashtext(new.owner_id::text));
 
+  select p.plan_tier, p.role
+  into v_plan_tier, v_role
+  from public.profiles p
+  where p.id = new.owner_id;
+
+  v_max_stores := case
+    when v_role = 'superadmin' or coalesce(v_plan_tier, '') like 'platinum\_%' escape '\' then 5
+    else 1
+  end;
+
   select count(*) into v_existing_count
   from public.stores
   where owner_id = new.owner_id
     and (tg_op = 'INSERT' or id <> new.id);
 
-  if v_existing_count >= 1 then
-    raise exception 'Each account is limited to 1 store.'
+  if v_existing_count >= v_max_stores then
+    raise exception 'Each account is limited to % store(s) on this membership.', v_max_stores
       using errcode = '23505', constraint = 'one_store_per_owner';
   end if;
 

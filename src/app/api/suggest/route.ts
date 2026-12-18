@@ -70,7 +70,14 @@ export async function POST(request: Request) {
         { status: 403 }
       );
     }
-    const { store } = access;
+    const { store, entitlements } = access;
+
+    if (!entitlements.allowedLanguages.includes(language)) {
+      return NextResponse.json(
+        { error: 'Hindi & Hinglish AI drafts require a Gold or Platinum membership.' },
+        { status: 403 }
+      );
+    }
 
     const monthlyCount = await countMonthlySuggestions(store.id);
     if (monthlyCount >= store.monthly_quota) {
@@ -85,6 +92,7 @@ export async function POST(request: Request) {
 
     const storeKeywords = Array.isArray(store.keywords) ? store.keywords : [];
     const isLowRating = rating <= 3;
+    const isWhatsappFlow = isLowRating && entitlements.whatsappCareEnabled;
 
     // Only allow customer-selected keywords that actually belong to this store's configured keywords
     const storeKeywordMap = new Map(
@@ -113,7 +121,7 @@ export async function POST(request: Request) {
       const { angle, seed } = pickAngleAndSeed(store.category, lastAngle);
       lastAngle = angle;
 
-      const userMessage = isLowRating
+      const userMessage = isWhatsappFlow
         ? buildWhatsappFeedbackPrompt({
             name: store.name,
             category: store.category,
@@ -138,12 +146,12 @@ export async function POST(request: Request) {
 
       const candidate = await generateReviewFromGemini(
         userMessage,
-        isLowRating ? WHATSAPP_FEEDBACK_INSTRUCTION : SYSTEM_INSTRUCTION
+        isWhatsappFlow ? WHATSAPP_FEEDBACK_INSTRUCTION : SYSTEM_INSTRUCTION
       );
 
       const check = validateReviewText(candidate, {
-        keywords: isLowRating ? [] : activeKeywords,
-        recentSuggestions: isLowRating ? [] : recentSuggestions,
+        keywords: isWhatsappFlow ? [] : activeKeywords,
+        recentSuggestions: isWhatsappFlow ? [] : recentSuggestions,
         language,
       });
 
@@ -164,7 +172,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!isLowRating) {
+    if (!isWhatsappFlow) {
       await saveRecentSuggestion(store.id, finalDraft, 20);
     }
     await logEvent(store.id, 'suggest', rating);

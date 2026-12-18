@@ -430,9 +430,9 @@ export default function SuperAdminBrandDrawer({
                 <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#5F6368]">
                   <ShieldCheck className="h-3.5 w-3.5" /> Override
                 </span>
-                <button type="button" disabled={billingSaving} onClick={() => void handlePlanOverride('grant_comp', 'monthly_1m')} className={cx(ui.btn, ui.btnGhost, 'px-2.5 py-1 text-xs')}>+1m comp</button>
-                <button type="button" disabled={billingSaving} onClick={() => void handlePlanOverride('grant_comp', 'half_yearly_6m')} className={cx(ui.btn, ui.btnGhost, 'px-2.5 py-1 text-xs')}>+6m comp</button>
-                <button type="button" disabled={billingSaving} onClick={() => void handlePlanOverride('grant_comp', 'annual_1y')} className={cx(ui.btn, ui.btnSoftBlue, 'px-2.5 py-1 text-xs')}>+1y comp</button>
+                <button type="button" disabled={billingSaving} onClick={() => void handlePlanOverride('grant_comp', 'silver_1m')} className={cx(ui.btn, ui.btnGhost, 'px-2.5 py-1 text-xs')}>+Silver 1M</button>
+                <button type="button" disabled={billingSaving} onClick={() => void handlePlanOverride('grant_comp', 'gold_1y')} className={cx(ui.btn, ui.btnSoftBlue, 'px-2.5 py-1 text-xs')}>+Gold 1Y</button>
+                <button type="button" disabled={billingSaving} onClick={() => void handlePlanOverride('grant_comp', 'platinum_1y')} className={cx(ui.btn, ui.btnSoftBlue, 'px-2.5 py-1 text-xs')}>+Platinum 1Y</button>
                 {planBadge.state.hasAccess && (
                   <button type="button" disabled={billingSaving} onClick={() => void handlePlanOverride('revoke_access')} className={cx(ui.btn, ui.btnDanger, 'px-2.5 py-1 text-xs')}>
                     <Lock className="h-3 w-3" /> Lock admin &amp; QR

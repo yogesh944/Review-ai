@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ALL_PLAN_TIER_IDS, CHECKOUT_PLAN_IDS } from './billing';
 import { DEFAULT_BRAND_MONTHLY_QUOTA } from './constants';
 import { isValidGooglePlaceOrUrl } from './google-review';
 import { normalizeAccentColor, slugify } from './slug';
@@ -172,7 +173,7 @@ export const superAdminStoreUpdateSchema = z
   );
 
 export const createBillingOrderSchema = z.object({
-  planId: z.enum(['monthly_1m', 'half_yearly_6m', 'annual_1y']),
+  planId: z.enum(CHECKOUT_PLAN_IDS),
 });
 
 export const verifyBillingPaymentSchema = z.object({
@@ -185,7 +186,7 @@ export const superAdminBrandAccessSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('grant_comp'),
     durationDays: z.coerce.number().int().min(1).max(3650).optional(),
-    planTier: z.enum(['monthly_1m', 'half_yearly_6m', 'annual_1y']).optional(),
+    planTier: z.enum(ALL_PLAN_TIER_IDS).optional(),
   }),
   z.object({
     action: z.literal('revoke_access'),

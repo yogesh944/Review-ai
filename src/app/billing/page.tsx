@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import BillingCheckoutClient from '@/components/BillingCheckoutClient';
 import { SetupErrorFallback } from '@/components/SetupStatusPage';
 import { getAuthenticatedSessionContext } from '@/lib/auth';
+import { isCheckoutPlanId } from '@/lib/billing';
 import {
   isRazorpayConfigured,
   listPaymentsForUser,
@@ -11,7 +12,15 @@ import { isNextControlFlowError } from '@/lib/stores';
 
 export const dynamic = 'force-dynamic';
 
-export default async function BillingPage() {
+export default async function BillingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ plan?: string }>;
+}) {
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const rawPlan = resolvedSearchParams?.plan;
+  const initialSelectedPlanId = isCheckoutPlanId(rawPlan) ? rawPlan : null;
+
   let session = null;
   try {
     session = await getAuthenticatedSessionContext();
@@ -57,6 +66,7 @@ export default async function BillingPage() {
         payments={payments}
         razorpayConfigured={isRazorpayConfigured()}
         isSuperAdmin={session.isSuperAdmin}
+        initialSelectedPlanId={initialSelectedPlanId}
       />
     );
   } catch (error) {

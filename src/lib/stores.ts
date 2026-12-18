@@ -1,5 +1,9 @@
 import { isConfiguredSuperAdminEmail } from './auth-utils';
-import { getEffectivePlanState } from './billing';
+import {
+  ENTITLEMENTS_BY_MEMBERSHIP,
+  getEffectivePlanState,
+  getMembershipEntitlements,
+} from './billing';
 import { listPaymentsForUser } from './razorpay';
 import { getSupabaseAdmin } from './supabase';
 import {
@@ -13,6 +17,7 @@ import type {
   BrandUsageTotals,
   DailyUsagePoint,
   EventType,
+  MembershipEntitlements,
   Store,
   StoreWithStats,
   SuperAdminBrandDetail,
@@ -41,6 +46,7 @@ export interface StoreAccessResult {
   store: Store;
   qrActive: boolean;
   lockReason: 'unpaid' | 'expired' | 'cancelled' | null;
+  entitlements: MembershipEntitlements;
 }
 
 /**
@@ -52,7 +58,12 @@ export async function getStoreWithAccessBySlug(slug: string): Promise<StoreAcces
   if (!store) return null;
 
   if (!store.owner_id) {
-    return { store, qrActive: true, lockReason: null };
+    return {
+      store,
+      qrActive: true,
+      lockReason: null,
+      entitlements: ENTITLEMENTS_BY_MEMBERSHIP.gold,
+    };
   }
 
   const supabase = getSupabaseAdmin();
@@ -72,15 +83,25 @@ export async function getStoreWithAccessBySlug(slug: string): Promise<StoreAcces
   > | null;
 
   if (!owner) {
-    return { store, qrActive: false, lockReason: 'unpaid' };
+    return {
+      store,
+      qrActive: false,
+      lockReason: 'unpaid',
+      entitlements: ENTITLEMENTS_BY_MEMBERSHIP.silver,
+    };
   }
 
   const isOwnerSuperAdmin =
     owner.role === 'superadmin' && isConfiguredSuperAdminEmail(owner.email);
   const planState = getEffectivePlanState(owner, isOwnerSuperAdmin);
+  const entitlements = getMembershipEntitlements(
+    owner.plan_tier,
+    isOwnerSuperAdmin,
+    owner.plan_status
+  );
 
   if (planState.hasAccess) {
-    return { store, qrActive: true, lockReason: null };
+    return { store, qrActive: true, lockReason: null, entitlements };
   }
 
   return {
@@ -92,6 +113,7 @@ export async function getStoreWithAccessBySlug(slug: string): Promise<StoreAcces
         : planState.status === 'cancelled'
           ? 'cancelled'
           : 'unpaid',
+    entitlements,
   };
 }
 

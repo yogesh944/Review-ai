@@ -1,9 +1,14 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { isConfiguredSuperAdminEmail, requireSuperAdmin } from '@/lib/auth';
-import { computeNewPlanExpiry, getBillingPlan } from '@/lib/billing';
+import {
+  computeNewPlanExpiry,
+  getBillingPlan,
+  getMembershipEntitlements,
+} from '@/lib/billing';
 import { getSuperAdminBrandDetail } from '@/lib/stores';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import type { PlanTier } from '@/lib/types';
 import { superAdminBrandAccessSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -104,11 +109,13 @@ export async function PATCH(
         ? computeNewPlanExpiry(target.plan_expires_at as string | null, durationDays).expiresAtIso
         : null;
 
+    const nextPlanTier = plan?.id ?? (target.plan_tier as string | null) ?? null;
+
     const { data: updated, error: updateErr } = await supabase
       .from('profiles')
       .update({
         plan_status: 'comped',
-        plan_tier: plan?.id ?? (target.plan_tier as string | null) ?? null,
+        plan_tier: nextPlanTier,
         plan_expires_at: nextExpiresAt,
       })
       .eq('id', id)
@@ -116,6 +123,17 @@ export async function PATCH(
       .single();
 
     if (updateErr) throw new Error(updateErr.message);
+
+    const entitlements = getMembershipEntitlements(
+      nextPlanTier as PlanTier | null,
+      false,
+      'comped'
+    );
+    await supabase
+      .from('stores')
+      .update({ monthly_quota: entitlements.monthlyQuota })
+      .eq('owner_id', id);
+
     return NextResponse.json({ ok: true, profile: updated });
   } catch (error) {
     console.error('PATCH /api/super-admin/brands/[id] failed:', error);

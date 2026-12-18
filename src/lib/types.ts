@@ -8,7 +8,37 @@ export type AuthProvider = 'google' | 'email';
 
 export type PlanStatus = 'unpaid' | 'active' | 'comped' | 'expired' | 'cancelled';
 
-export type PlanTier = 'monthly_1m' | 'half_yearly_6m' | 'annual_1y';
+export type MembershipId = 'silver' | 'gold' | 'platinum';
+
+export type BillingInterval = '1m' | '6m' | '1y' | '2y';
+
+export type PlanTier =
+  | 'silver_1m'
+  | 'silver_6m'
+  | 'silver_1y'
+  | 'silver_2y'
+  | 'gold_1m'
+  | 'gold_6m'
+  | 'gold_1y'
+  | 'gold_2y'
+  | 'platinum_1m'
+  | 'platinum_6m'
+  | 'platinum_1y'
+  | 'platinum_2y'
+  | 'monthly_1m'
+  | 'half_yearly_6m'
+  | 'annual_1y';
+
+export interface MembershipEntitlements {
+  membershipId: MembershipId;
+  membershipName: string;
+  monthlyQuota: number;
+  maxStores: number;
+  allowedLanguages: Language[];
+  whatsappCareEnabled: boolean;
+  customQrBrandingEnabled: boolean;
+  prioritySupport: boolean;
+}
 
 export type PaymentStatus = 'created' | 'captured' | 'failed' | 'refunded';
 

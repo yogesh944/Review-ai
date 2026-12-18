@@ -2,6 +2,7 @@ import {
   computeNewPlanExpiry,
   findLatestFailureReason,
   getBillingPlan,
+  getMembershipEntitlements,
   selectFulfillableRazorpayPayment,
   type RazorpayPaymentAttempt,
 } from './billing';
@@ -344,6 +345,12 @@ export async function fulfillRazorpayPayment(params: {
   if (updateProfileErr) {
     throw new Error(`Failed to activate plan entitlement: ${updateProfileErr.message}`);
   }
+
+  const entitlements = getMembershipEntitlements(existingPayment.plan_tier, false, 'active');
+  await supabase
+    .from('stores')
+    .update({ monthly_quota: entitlements.monthlyQuota })
+    .eq('owner_id', profile.id);
 
   const { data: finalPayment } = await supabase
     .from('payments')

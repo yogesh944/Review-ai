@@ -4,8 +4,8 @@ import { ArrowRight, Languages, PenLine, QrCode, Check } from 'lucide-react';
 import { GoogleIcon, GoogleReviewCard, QrStandee, WhatsAppChatCard, WhatsAppIcon } from '@/components/BrandIcons';
 import { HomeNavbar } from '@/components/HomeNavbar';
 import { LandingIntroPreloader } from '@/components/LandingIntroPreloader';
+import { MembershipPricingMatrix } from '@/components/MembershipPricingMatrix';
 import { SiteFooter } from '@/components/SiteFooter';
-import { BILLING_PLANS } from '@/lib/billing';
 import { getAuthenticatedSessionContext } from '@/lib/auth';
 import ProductDemo from './r/[slug]/product-demo';
 
@@ -72,7 +72,7 @@ export default async function HomePage() {
                 {primaryLabel} <ArrowRight className="h-4 w-4" />
               </Link>
               <a href="#pricing" className={`${ghost} px-6 py-3.5 text-sm`}>
-                See plans · ₹699 – ₹9,999
+                See memberships · from ₹487/mo
               </a>
               {!session && (
                 <Link href="/login" className={`${ghost} px-6 py-3.5 text-sm`}>
@@ -150,16 +150,16 @@ export default async function HomePage() {
         {/* Pricing Tiers */}
         <section id="pricing" className="w-full scroll-mt-20 border-t border-[#E7E4DA] bg-[#F4F2EA]">
           <div className={`${pageContainer} py-24`}>
-            <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
               <div className="max-w-2xl">
                 <span className="inline-flex items-center rounded-full border border-[#EDD600] bg-[#FBF4C4] px-3 py-1 text-xs font-semibold text-[#1C1B18]">
-                  1-Month, Half-Yearly &amp; Yearly Plans
+                  Silver, Gold &amp; Platinum Memberships
                 </span>
                 <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  Simple, transparent pricing
+                  Membership pricing built to scale
                 </h2>
                 <p className="mt-3 text-base text-[#6B675E]">
-                  Pick a validity plan to unlock your Brand Admin Dashboard and live counter QR code. Renew anytime before expiry to keep your QR active without interruption.
+                  Pick a membership to unlock features for your brand and choose a longer term to save up to 30%.
                 </p>
               </div>
               <p className="text-xs font-mono text-[#6B675E]">
@@ -167,75 +167,7 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {BILLING_PLANS.map((plan) => {
-                const isBest = plan.id === 'annual_1y';
-                const formattedPrice = plan.priceInr.toLocaleString('en-IN');
-                return (
-                  <div
-                    key={plan.id}
-                    className={`flex flex-col justify-between rounded-2xl border p-7 ${
-                      isBest
-                        ? 'border-[#EDD600] bg-white ring-2 ring-[#F5DE4B] shadow-[0_18px_40px_-24px_rgba(28,27,24,0.18)]'
-                        : 'border-[#E7E4DA] bg-white'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-lg font-extrabold text-[#1C1B18]">{plan.name}</h3>
-                        {plan.badge && (
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                              isBest
-                                ? 'bg-[#F5DE4B] text-[#1C1B18]'
-                                : 'bg-[#F4F2EA] text-[#6B675E]'
-                            }`}
-                          >
-                            {plan.badge}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-4 flex items-baseline gap-2">
-                        <span className="text-4xl font-extrabold tracking-tight text-[#1C1B18]">
-                          ₹{formattedPrice}
-                        </span>
-                        <span className="text-xs font-mono text-[#6B675E]">
-                          / {plan.durationLabel}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs font-mono text-[#6B675E]">
-                        {plan.durationLabel} · All-inclusive access
-                      </p>
-
-                      <p className="mt-4 text-sm leading-relaxed text-[#6B675E]">{plan.description}</p>
-
-                      <ul className="mt-6 space-y-2.5 text-sm text-[#1C1B18]">
-                        {plan.features.map((feat) => (
-                          <li key={feat} className="flex items-start gap-2">
-                            <Check className="h-4 w-4 text-[#1E8E4E] shrink-0 mt-0.5" strokeWidth={2.5} />
-                            <span>{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <Link
-                      href={session ? '/billing' : '/signup'}
-                      className={`mt-8 w-full ${
-                        isBest
-                          ? button
-                          : 'inline-flex items-center justify-center gap-2 rounded-lg bg-[#F5DE4B] font-semibold text-[#1C1B18] transition-colors hover:bg-[#EDD600]'
-                      } py-3 text-sm`}
-                    >
-                      {session
-                        ? `Choose ${plan.name} · ₹${formattedPrice}`
-                        : `Get ${plan.name} · ₹${formattedPrice}`}
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
+            <MembershipPricingMatrix mode="landing" isSignedIn={Boolean(session)} />
           </div>
         </section>
 

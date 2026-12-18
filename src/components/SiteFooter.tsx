@@ -74,7 +74,7 @@ export function SiteFooter({
               </li>
               <li>
                 <Link href="/#pricing" className={linkClass}>
-                  Pricing (₹699 – ₹9,999)
+                  Pricing (Silver · Gold · Platinum)
                 </Link>
               </li>
               <li>

@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { requirePaidBrand } from '@/lib/auth';
-import { DEFAULT_BRAND_MONTHLY_QUOTA, MAX_STORES_PER_ACCOUNT } from '@/lib/constants';
 import {
   countStoresForOwner,
   getAdminDashboardSnapshotForOwner,
@@ -34,7 +33,7 @@ export async function POST(request: Request) {
   const auth = await requirePaidBrand(request);
   if (!auth.ok) return auth.response;
 
-  const { user } = auth.context;
+  const { user, entitlements } = auth.context;
 
   let body: unknown;
   try {
@@ -49,32 +48,61 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: firstIssue }, { status: 400 });
   }
 
+  if (!entitlements.whatsappCareEnabled && parsed.data.whatsapp_number) {
+    return NextResponse.json(
+      { error: 'Private WhatsApp 1–3★ Care unlocks on Gold & Platinum memberships.' },
+      { status: 403 }
+    );
+  }
+
+  if (!entitlements.customQrBrandingEnabled && parsed.data.logo_url) {
+    return NextResponse.json(
+      { error: 'Custom store logo URLs unlock on Gold & Platinum memberships.' },
+      { status: 403 }
+    );
+  }
+
   try {
     const existingCount = await countStoresForOwner(user.id);
-    if (existingCount >= MAX_STORES_PER_ACCOUNT) {
+    if (existingCount >= entitlements.maxStores) {
       return NextResponse.json(
-        { error: 'Your account already has a store. One account allows only 1 store.' },
-        { status: 409 }
+        {
+          error:
+            entitlements.maxStores === 1
+              ? 'Silver & Gold memberships allow 1 store. Upgrade to Platinum in Billing to add up to 5 stores.'
+              : `Your Platinum membership supports up to ${entitlements.maxStores} stores.`,
+        },
+        { status: entitlements.maxStores === 1 ? 403 : 409 }
       );
     }
 
     const supabase = getSupabaseAdmin();
+    const storePayload = {
+      ...parsed.data,
+      whatsapp_number: entitlements.whatsappCareEnabled ? parsed.data.whatsapp_number : null,
+      logo_url: entitlements.customQrBrandingEnabled ? parsed.data.logo_url : null,
+      accent_color: entitlements.customQrBrandingEnabled ? parsed.data.accent_color : '#EDD600',
+      owner_id: user.id,
+      monthly_quota: entitlements.monthlyQuota,
+    };
+
     const { data, error } = await supabase
       .from('stores')
-      .insert({
-        ...parsed.data,
-        owner_id: user.id,
-        monthly_quota: DEFAULT_BRAND_MONTHLY_QUOTA,
-      })
+      .insert(storePayload)
       .select('*')
       .single();
 
     if (error) {
       const errText = `${error.message ?? ''} ${error.details ?? ''}`.toLowerCase();
       if (error.code === '23505') {
-        if (errText.includes('one_store_per_owner') || errText.includes('limited to 1 store')) {
+        if (errText.includes('one_store_per_owner') || errText.includes('limited to')) {
           return NextResponse.json(
-            { error: 'Your account already has a store. One account allows only 1 store.' },
+            {
+              error:
+                entitlements.maxStores === 1
+                  ? 'Silver & Gold memberships allow 1 store. Upgrade to Platinum in Billing to add up to 5 stores.'
+                  : `Your account is limited to ${entitlements.maxStores} stores.`,
+            },
             { status: 409 }
           );
         }
