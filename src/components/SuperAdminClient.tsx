@@ -45,7 +45,6 @@ import { formatInrFromPaise } from '@/lib/billing';
 import { escapeCsvCell } from '@/lib/csv';
 import {
   EVENT_LABELS,
-  formatDateShort,
   formatDateTime,
   formatRate,
   getBrandInitials,
@@ -398,13 +397,7 @@ export default function SuperAdminClient({
 
   const { overview } = snapshot;
   const totalOutcomes30d = overview.copies30d + overview.whatsapp30d;
-  const googleOutcomeShare =
-    totalOutcomes30d > 0 ? Math.round((overview.copies30d / totalOutcomes30d) * 100) : 0;
-  const whatsappOutcomeShare = totalOutcomes30d > 0 ? 100 - googleOutcomeShare : 0;
-
   const funnelBase = Math.max(1, overview.scans30d);
-  const topCategoryCount = Math.max(1, snapshot.categoryBreakdown[0]?.count ?? 1);
-  const topLocationCount = Math.max(1, snapshot.locationBreakdown[0]?.count ?? 1);
 
   const hasActiveFilters =
     search.trim().length > 0 ||
