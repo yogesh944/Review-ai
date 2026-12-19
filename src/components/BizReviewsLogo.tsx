@@ -19,8 +19,8 @@ export function BizReviewsLogo({
       <Image
         src="/bizreviews-pill.png"
         alt="BizReviews"
-        width={1000}
-        height={190}
+        width={1200}
+        height={228}
         priority
         className={`${heightClass} w-auto object-contain`}
       />
